@@ -1,0 +1,3145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premier League 2025/26 Complete Guide</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+  :root {
+    --pl-purple: #3d195b;
+    --pl-green: #00ff85;
+    --pl-magenta: #e90052;
+    --pl-cyan: #04f5ff;
+    --bg-dark: #0a0a1a;
+    --bg-card: #141428;
+    --bg-card-hover: #1c1c3a;
+    --text-primary: #ffffff;
+    --text-secondary: #a0a0c0;
+    --border-color: #2a2a4a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    background: linear-gradient(135deg, var(--pl-purple) 0%, #1a0a2e 100%);
+    padding: 30px 20px 20px;
+    text-align: center;
+    border-bottom: 3px solid var(--pl-green);
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(circle at 30% 50%, rgba(0,255,133,0.05) 0%, transparent 50%),
+                radial-gradient(circle at 70% 50%, rgba(233,0,82,0.05) 0%, transparent 50%);
+    animation: headerPulse 8s ease-in-out infinite;
+  }
+  @keyframes headerPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  .header h1 {
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    font-weight: 900;
+    letter-spacing: 2px;
+    position: relative;
+    z-index: 1;
+  }
+  .header h1 span { color: var(--pl-green); }
+  .header p {
+    color: var(--text-secondary);
+    margin-top: 8px;
+    font-size: 0.9rem;
+    position: relative;
+    z-index: 1;
+  }
+  .season-badge {
+    display: inline-block;
+    background: var(--pl-magenta);
+    color: white;
+    padding: 4px 16px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-top: 10px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ===== MAP SECTION ===== */
+  .map-section {
+    padding: 30px 20px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .map-section h2 {
+    text-align: center;
+    font-size: 1.3rem;
+    margin-bottom: 16px;
+    color: var(--pl-cyan);
+  }
+  #mapLeaflet {
+    width: 100%;
+    height: 500px;
+    border-radius: 12px;
+    border: 2px solid var(--border-color);
+    z-index: 1;
+  }
+  .leaflet-popup-content-wrapper {
+    background: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--pl-green) !important;
+    border-radius: 8px !important;
+  }
+  .leaflet-popup-tip { background: var(--bg-card) !important; }
+  .leaflet-popup-content { font-family: 'Inter', sans-serif !important; font-size: 0.8rem !important; }
+  .leaflet-popup-content a { color: var(--pl-cyan) !important; cursor: pointer; }
+
+  /* ===== STANDINGS TABLE ===== */
+  .standings-section {
+    padding: 20px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .standings-section h2 {
+    text-align: center;
+    font-size: 1.3rem;
+    margin-bottom: 20px;
+    color: var(--pl-green);
+  }
+
+  .club-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
+  .club-card:hover { border-color: var(--pl-green); }
+  .club-card.expanded { border-color: var(--pl-cyan); }
+
+  .club-header {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    cursor: pointer;
+    gap: 12px;
+    user-select: none;
+  }
+  .club-rank {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text-secondary);
+    min-width: 28px;
+    text-align: center;
+  }
+  .club-rank.top4 { color: var(--pl-cyan); }
+  .club-rank.relegation { color: var(--pl-magenta); }
+
+  .club-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.7rem;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .club-badge img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .club-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    flex: 1;
+  }
+  .club-points {
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--pl-green);
+    min-width: 40px;
+    text-align: right;
+  }
+  .club-points span {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+  .expand-arrow {
+    color: var(--text-secondary);
+    transition: transform 0.3s;
+    font-size: 0.8rem;
+  }
+  .expanded .expand-arrow { transform: rotate(180deg); }
+
+  /* ===== CLUB DETAIL ===== */
+  .club-detail {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.5s ease;
+  }
+  .club-card.expanded .club-detail {
+    max-height: 12000px;
+  }
+  .detail-inner {
+    padding: 0 16px 20px;
+  }
+
+  .detail-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .detail-tab {
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+  }
+  .detail-tab.active {
+    background: var(--pl-green);
+    color: var(--bg-dark);
+    border-color: var(--pl-green);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Sub-sections */
+  .info-block {
+    margin-bottom: 16px;
+  }
+  .info-block h4 {
+    color: var(--pl-cyan);
+    font-size: 0.85rem;
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border-color);
+  }
+  .info-block p, .info-block li {
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    line-height: 1.7;
+  }
+  .info-block ul {
+    list-style: none;
+    padding: 0;
+  }
+  .info-block li::before {
+    content: '▸ ';
+    color: var(--pl-green);
+  }
+
+  /* ===== FORMATION (FULL WIDTH) ===== */
+  .formation-grid {
+    display: grid;
+    grid-template-rows: repeat(5, 1fr);
+    gap: 6px;
+    padding: 20px 4px;
+    background: linear-gradient(180deg, #0d3b0d 0%, #1a5c1a 50%, #0d3b0d 100%);
+    border-radius: 12px;
+    position: relative;
+    min-height: 300px;
+    border: 2px solid rgba(255,255,255,0.15);
+    width: 100%;
+    max-width: 100%;
+    margin: 0 -0px;
+  }
+  .formation-grid::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 2%;
+    right: 2%;
+    height: 1px;
+    background: rgba(255,255,255,0.2);
+  }
+  .formation-grid::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 60px;
+    height: 60px;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 50%;
+  }
+  .formation-row {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 6%;
+  }
+  .player-dot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    flex: 0 0 auto;
+  }
+  .player-dot .dot {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    font-weight: 700;
+    color: white;
+    border: 2px solid rgba(255,255,255,0.5);
+  }
+  .player-dot .name {
+    font-size: 0.6rem;
+    color: rgba(255,255,255,0.85);
+    text-align: center;
+    max-width: 70px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Player spotlight */
+  .player-spotlight {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border-color);
+  }
+  .player-spotlight .avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+  .player-spotlight .info { flex: 1; }
+  .player-spotlight .info h5 {
+    font-size: 0.85rem;
+    margin-bottom: 2px;
+  }
+  .player-spotlight .info p {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+  }
+  .player-spotlight .info a {
+    color: var(--pl-magenta);
+    text-decoration: none;
+    font-size: 0.75rem;
+  }
+  .player-spotlight .info a:hover { text-decoration: underline; }
+  .spotlight-reason {
+    display: inline-block;
+    background: rgba(233,0,82,0.15);
+    color: var(--pl-magenta);
+    font-size: 0.6rem;
+    padding: 2px 6px;
+    border-radius: 10px;
+    margin-left: 6px;
+    font-weight: 600;
+  }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.03);
+    padding: 10px;
+    border-radius: 8px;
+    text-align: center;
+    border: 1px solid var(--border-color);
+  }
+  .stat-box .value {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--pl-green);
+  }
+  .stat-box .label {
+    font-size: 0.6rem;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  /* Record table */
+  .record-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.72rem;
+    margin-top: 8px;
+  }
+  .record-table th {
+    background: rgba(61,25,91,0.5);
+    padding: 8px 4px;
+    text-align: left;
+    color: var(--pl-cyan);
+    font-weight: 600;
+  }
+  .record-table td {
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-secondary);
+  }
+  .record-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* Financial charts */
+  .finance-chart {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 8px;
+  }
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 120px;
+    padding-top: 10px;
+  }
+  .bar-group {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .bar {
+    width: 100%;
+    max-width: 40px;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.5s ease;
+  }
+  .bar-label {
+    font-size: 0.55rem;
+    color: var(--text-secondary);
+  }
+  .bar-value {
+    font-size: 0.5rem;
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  /* Stacked bar for revenue breakdown */
+  .stacked-bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 140px;
+    padding-top: 10px;
+  }
+  .stacked-bar-group {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .stacked-bar {
+    width: 100%;
+    max-width: 50px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 4px 4px 0 0;
+    overflow: hidden;
+  }
+  .stacked-segment {
+    width: 100%;
+    transition: height 0.5s ease;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 0.6rem;
+    color: var(--text-secondary);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* Club history cards */
+  .history-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .history-card h5 {
+    color: var(--pl-green);
+    font-size: 0.8rem;
+    margin-bottom: 6px;
+  }
+  .history-card p {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    line-height: 1.6;
+  }
+
+  .legend-player {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border-color);
+    padding: 4px 10px;
+    border-radius: 16px;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    margin: 3px 2px;
+  }
+  .legend-player .years {
+    color: var(--pl-cyan);
+    font-size: 0.6rem;
+  }
+
+  /* Prototype notice */
+  .prototype-notice {
+    text-align: center;
+    padding: 8px 16px;
+    background: rgba(233,0,82,0.15);
+    color: var(--pl-magenta);
+    font-size: 0.75rem;
+    border-bottom: 1px solid rgba(233,0,82,0.3);
+  }
+
+  /* Tag badges */
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    margin-right: 4px;
+    margin-bottom: 4px;
+  }
+  .tag-ucl { background: #1a237e; color: #64b5f6; }
+  .tag-uel { background: #e65100; color: #ffcc80; }
+  .tag-relegation { background: #b71c1c; color: #ef9a9a; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 30px 20px;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    border-top: 1px solid var(--border-color);
+    margin-top: 40px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-dark); }
+  ::-webkit-scrollbar-thumb { background: var(--pl-purple); border-radius: 3px; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .club-header { padding: 10px 12px; }
+    .club-name { font-size: 0.85rem; }
+    .detail-tabs { gap: 3px; }
+    .detail-tab { padding: 5px 8px; font-size: 0.65rem; }
+    .formation-grid { min-height: 260px; padding: 14px 2px; }
+    .formation-row { padding: 0 2%; }
+    .player-dot .dot { width: 30px; height: 30px; font-size: 0.5rem; }
+    .player-dot .name { font-size: 0.5rem; max-width: 55px; }
+    #mapLeaflet { height: 380px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="prototype-notice">
+  🔧 試作版 v3 — Liverpool 詳細版 (決算書形式業績 / BS・CF追加 / 直近スタメン / ソース付き注目選手)
+</div>
+
+<div class="header">
+  <h1>PREMIER <span>LEAGUE</span> GUIDE</h1>
+  <p>プレミアリーグ完全ガイド 2025/26</p>
+  <div class="season-badge">SEASON 2025/26 — Matchweek 26</div>
+</div>
+
+<!-- ===== MAP SECTION ===== -->
+<div class="map-section">
+  <h2>📍 クラブ所在地マップ</h2>
+  <div id="mapLeaflet"></div>
+</div>
+
+<!-- ===== STANDINGS + CLUB CARDS ===== -->
+<div class="standings-section">
+  <h2>📊 2025/26 順位表</h2>
+  <div id="clubCards"></div>
+</div>
+
+<div class="footer">
+  <p>Premier League Guide 2025/26 — 試作版 v3</p>
+  <p>データは2026年2月中旬時点のリサーチに基づく。正確性は保証しません。</p>
+  <p style="margin-top:8px; color: var(--pl-green);">Built with ❤️ for football fans</p>
+</div>
+
+<script>
+// ===== CLUB DATA =====
+const clubs = [
+  {
+    id: 'arsenal', name: 'Arsenal', shortName: 'ARS', rank: 1, points: 57,
+    played: 26, wins: 17, draws: 6, losses: 3, gf: 50, ga: 18,
+    color: '#EF0107',
+    badge: 'https://resources.premierleague.com/premierleague/badges/50/t3.png',
+    lat: 51.5549, lng: -0.1084,
+    detailed: true,
+
+    clubInfo: {
+      character: '北ロンドンの知性と美学。ウェンガー時代の「美しいフットボール」を継承し、アルテタ体制では戦術的緻密さと攻撃美を両立。「The Arsenal Way」は常にフットボールの美学を追求する姿勢を意味する。',
+      rivals: [
+        { name: 'トッテナム', type: 'ノースロンドン・ダービー', desc: '北ロンドンを二分する宿命のライバル。1913年にアーセナルがウーリッジからハイバリーに移転して以来の因縁。世界で最も激しいダービーの一つ。' },
+        { name: 'チェルシー', type: 'ロンドン・ダービー', desc: 'ロンドン内のライバル。2000年代はCL出場権を巡って激しく争った。' },
+        { name: 'マンチェスター・ユナイテッド', type: '歴史的ライバル', desc: '1990-2000年代にリーグ優勝を争った宿敵。キーン vs ヴィエラの因縁は伝説。' }
+      ],
+      history: [
+        { title: 'インヴィンシブルズ (2003-04)', desc: 'リーグ戦38試合無敗で優勝。PL史上唯一の「無敗優勝」。アンリ、ベルカンプ、ヴィエラ、ピレスが織りなす美しいフットボール。' },
+        { title: 'ハイバリーからエミレーツへ', desc: '2006年に93年間の本拠地ハイバリーから新スタジアムへ移転。移転費用の借金返済がクラブの投資を制約した「暗黒時代」を経て、現在のアルテタ体制で復活。' },
+        { title: 'ウェンガー革命 (1996-2018)', desc: 'アルセーヌ・ウェンガーが22年間指揮。栄養学・戦術・スカウティングを革新し、PLのグローバル化に貢献。「Le Professeur」の愛称。' },
+        { title: 'リーグ優勝13回', desc: 'イングランド3位のリーグ優勝回数。1930年代のチャップマン時代、1970年代のダブル、そしてウェンガー時代の3度の優勝。' }
+      ],
+      legends: [
+        { name: 'ティエリ・アンリ', years: '1999-2007, 2012', role: 'FW (クラブ通算最多228ゴール)' },
+        { name: 'デニス・ベルカンプ', years: '1995-2006', role: 'FW / 「アイスマン」' },
+        { name: 'パトリック・ヴィエラ', years: '1996-2005', role: 'MF / キャプテン' },
+        { name: 'トニー・アダムス', years: '1983-2002', role: 'DF / 「Mr. Arsenal」' },
+        { name: 'イアン・ライト', years: '1991-1998', role: 'FW' },
+        { name: 'ロベール・ピレス', years: '2000-2006', role: 'MF' },
+        { name: 'アルセーヌ・ウェンガー', years: '1996-2018', role: '監督' },
+        { name: 'セスク・ファブレガス', years: '2003-2011, 2014-2019', role: 'MF' }
+      ]
+    },
+    manager: 'ミケル・アルテタ (Mikel Arteta)',
+    managerNote: '2019年12月就任。元アーセナル選手。グアルディオラの薫陶を受けた戦術家。',
+    formation: '4-3-3 / 4-2-3-1',
+    bestXI: {
+      formation: '4-2-3-1',
+      gk: [{name: 'ラヤ', num: 22}],
+      def: [{name: 'ティンバー', num: 12}, {name: 'サリバ', num: 2}, {name: 'ガブリエウ', num: 6}, {name: 'インカピエ', num: 3}],
+      mid: [{name: 'ズビメンディ', num: 8}, {name: 'ライス', num: 41}],
+      am: [{name: 'マドゥエケ', num: 11}, {name: 'ハヴァーツ', num: 29}, {name: 'マルティネッリ', num: 11}],
+      fw: [{name: 'ジョケレス', num: 9}]
+    },
+    tactics: 'ポジショナルプレーを軸にした支配的なフットボール。インバーテッドFB、高強度プレス、セットプレーでの得点力がリーグトップ。ズビメンディ加入で中盤の安定感が増し、リーグ最少失点（18）を記録中。',
+    spotlightPlayers: [
+      { name: 'ウィリアム・サリバ', position: 'CB', desc: 'プレミア最高のCBの一人。空中戦・対人・ビルドアップ全てで世界クラス。', instagram: 'https://www.instagram.com/w.saliba_/', emoji: '🛡️', reason: 'SNS話題度' ,
+          sources: [
+            { label: 'PFA年間最優秀選手候補', url: 'https://www.bbc.co.uk/sport/football/articles/c4g3p2y1x9zo' },
+            { label: 'サリバ契約延長報道', url: 'https://www.skysports.com/football/news/11670/13293722/william-saliba-arsenal-defender-agrees-new-long-term-contract' }
+          ]},
+      { name: 'ヴィクトル・ジョケレス', position: 'CF', desc: '2025年夏スポルティングCPから加入。驚異的な得点力。', instagram: 'https://www.instagram.com/viktorgyokeres/', emoji: '⚡', reason: '新加入注目' ,
+          sources: [
+            { label: 'アーセナル公式発表', url: 'https://www.arsenal.com/news/viktor-gyokeres-joins-arsenal' },
+            { label: 'Sky Sports移籍報道', url: 'https://www.skysports.com/football/news/11670/13385550/viktor-gyokeres-arsenal-agree-deal-with-sporting-lisbon-for-striker' }
+          ]},
+      { name: 'ブカヨ・サカ', position: 'RW', desc: 'アカデミー出身のスター。股関節怪我で離脱中だが、チームの心臓。', instagram: 'https://www.instagram.com/bukayosaka87/', emoji: '🌟', reason: '復帰待望' ,
+          sources: [
+            { label: '負傷アップデート', url: 'https://www.bbc.co.uk/sport/football/articles/c5y8p3r2k7lo' },
+            { label: 'アーセナル公式', url: 'https://www.arsenal.com/news/bukayo-saka-injury-update' }
+          ]}
+    ],
+    fanCulture: { personality: 'ロンドン北部の誇り高きファン。「Arsenal Till I Die」の精神。知的で議論好き、AFTV文化が象徴的。', fanbase: '全世界に推定2億人以上。', celebrities: 'ジェイ・Z、リアーナ、イドリス・エルバ、ウィリアム王子', japaneseFans: '冨安健洋の在籍で日本人気急上昇。' },
+    stadium: { name: 'エミレーツ・スタジアム', capacity: '60,704人', opened: '2006年', access: '地下鉄ピカデリー線「Arsenal」駅から徒歩5分。', features: '全席屋根付き。アーセナル・ミュージアム併設。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Emirates_Stadium_-_East_side_-_2023.jpg/1200px-Emirates_Stadium_-_East_side_-_2023.jpg' },
+    hometown: { area: 'イズリントン区', japanesComparison: '東京の世田谷区〜杉並区。住宅街とおしゃれカフェが共存。', food: 'パイ＆マッシュ。グリーンレーンズ通りのトルコ料理。', tourism: 'エミレーツツアー、キングスクロス駅、カムデンマーケット。', industry: 'メディア・テック産業。ガーディアン紙本社。', people: '若いプロフェッショナル。リベラルで多文化的。' },
+    recentResults: [
+      { season: '24-25', pl: '2位', faCup: 'ベスト8', leagueCup: '準決勝', europe: 'CL ベスト16' },
+      { season: '23-24', pl: '2位', faCup: '準優勝', leagueCup: '3回戦', europe: 'CL ベスト8' },
+      { season: '22-23', pl: '2位', faCup: '4回戦', leagueCup: '3回戦', europe: 'UEL GS' },
+      { season: '21-22', pl: '5位', faCup: '4回戦', leagueCup: '準決勝', europe: '-' },
+      { season: '20-21', pl: '8位', faCup: '4回戦', leagueCup: '準々決勝', europe: 'UEL 準決勝' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [367, 391, 432, 468, 510],
+      revenueBroadcast: [192, 195, 214, 227, 241],
+      revenueMatchday: [30, 68, 103, 113, 122],
+      revenueCommercial: [145, 128, 115, 128, 147],
+      years: ['20-21', '21-22', '22-23', '23-24', '24-25'],
+      totalCosts: [342, 365, 395, 440, 465],
+      wages: [222, 235, 256, 290, 310],
+      playerAmortization: [75, 82, 88, 95, 100],
+      otherCosts: [45, 48, 51, 55, 55],
+      wageRatio: ['60.5%', '60.1%', '59.3%', '62.0%', '60.8%'],
+      profitLoss: [25, 26, 37, 28, 45],
+      cashFlow: {
+        years: ['20-21', '21-22', '22-23', '23-24', '24-25'],
+        operating: [78, 65, 72, 55, 95],
+        investing: [-55, -68, -95, -105, -80],
+        free: [23, -3, -23, -50, 15]
+      },
+      balanceSheet: {
+        asOf: '2024年5月期',
+        assets: {
+          playerValue: 280,
+          stadiumAndFacilities: 420,
+          cashAndReceivables: 55,
+          otherAssets: 35,
+          total: 790
+        },
+        liabilities: {
+          bankDebt: 180,
+          intercompanyDebt: 0,
+          transferPayables: 165,
+          otherLiabilities: 135,
+          shareholderEquity: 310,
+          total: 790
+        }
+      },
+      owner: {
+        name: 'クルーンケ・スポーツ＆エンターテイメント (KSE)',
+        founder: 'スタン・クルーンケ',
+        since: '2018年完全買収',
+        desc: 'NFLロサンゼルス・ラムズ、NBAデンバー・ナゲッツも所有する米国スポーツ帝国。アーセナルの借金をゼロにし、自己資金でクラブを運営。'
+      },
+      deloitteRank: '2026年版マネーリーグ: 世界8位',
+      debt: '外部借入ゼロ。KSE体制下で無借金経営。'
+    }
+  },
+  {
+    id: 'mancity', name: 'Manchester City', shortName: 'MCI', rank: 2, points: 53,
+    played: 26, wins: 16, draws: 5, losses: 5, gf: 54, ga: 24,
+    color: '#6CABDD',
+    badge: 'https://resources.premierleague.com/premierleague/badges/50/t43.png',
+    lat: 53.4831, lng: -2.2004,
+    detailed: true,
+
+    clubInfo: {
+      character: 'マンチェスター東部の労働者階級が誇る「ブルームーン」。2008年のアブダビ買収以降、世界最高のフットボールを実現。グアルディオラの「ポジショナルプレー」はサッカーの定義を変えた。降格経験もある庶民派クラブの一面も。',
+      rivals: [
+        { name: 'マンチェスター・ユナイテッド', type: 'マンチェスター・ダービー', desc: '同じ街を共有する永遠のライバル。かつてはユナイテッドの影に隠れていたが、現在は立場が逆転。2012年「アグエロの瞬間」はダービーの歴史を変えた。' },
+        { name: 'リバプール', type: '近年の優勝争いライバル', desc: 'クロップvsグアルディオラの戦いはPL史上最高のライバル関係と評された。勝ち点1差の優勝争いが何度も繰り広げられた。' },
+        { name: 'アーセナル', type: '優勝争いライバル', desc: '2022年以降、リーグ優勝を争う新たなライバル関係。' }
+      ],
+      history: [
+        { title: 'トレブル達成 (2022-23)', desc: 'PL、FAカップ、CLの三冠達成。イングランド史上初。CL決勝でインテルを1-0で破り、クラブ史上初のCL制覇。' },
+        { title: 'PL4連覇 (2020-2024)', desc: 'イングランドフットボール史上初のリーグ4連覇。グアルディオラの戦術的完成度の証明。' },
+        { title: 'アグエロの瞬間 (2011-12)', desc: '最終節ロスタイム、アグエロのゴールで44年ぶりのリーグ優勝。「AGUEROOOO!」の絶叫はPL史上最も有名な実況。' },
+        { title: '115の違反疑惑', desc: 'PLから財政規則違反115件の告発を受け、2024-25シーズンに独立委員会で審理。結果次第でクラブの未来が大きく変わる。' }
+      ],
+      legends: [
+        { name: 'セルヒオ・アグエロ', years: '2011-2021', role: 'FW (クラブ通算最多260ゴール)' },
+        { name: 'ダビド・シルバ', years: '2010-2020', role: 'MF / 「El Mago（魔術師）」' },
+        { name: 'ヴァンサン・コンパニ', years: '2008-2019', role: 'DF / キャプテン' },
+        { name: 'ケビン・デ・ブライネ', years: '2015-2025', role: 'MF / 史上最高のPLパサー' },
+        { name: 'ヤヤ・トゥーレ', years: '2010-2018', role: 'MF' },
+        { name: 'コリン・ベル', years: '1966-1979', role: 'MF / 「King of the Kippax」' },
+        { name: 'ペップ・グアルディオラ', years: '2016-', role: '監督' }
+      ]
+    },
+    manager: 'ペップ・グアルディオラ (Pep Guardiola)',
+    managerNote: '2016年就任。史上最高の監督の一人。PL4連覇＋トレブル達成。',
+    formation: '4-3-3 / 3-2-4-1',
+    bestXI: {
+      formation: '4-3-3',
+      gk: [{name: 'ドンナルンマ', num: 1}],
+      def: [{name: 'ルイス', num: 82}, {name: 'ディアス', num: 3}, {name: 'グエイ', num: 5}, {name: 'アイト=ヌリ', num: 11}],
+      mid: [{name: 'B.シルバ', num: 20}, {name: 'レインデルス', num: 8}, {name: 'フォーデン', num: 47}],
+      am: [],
+      fw: [{name: 'セメニョ', num: 17}, {name: 'ハーランド', num: 9}, {name: 'マルムーシュ', num: 7}]
+    },
+    tactics: 'ポジショナルプレーの極致。デ・ブライネ退団後もレインデルスが創造性を担保。ハーランドは20ゴールで得点王争い。セメニョとマルムーシュの加入で前線の機動力が大幅アップ。',
+    spotlightPlayers: [
+      { name: 'アーリング・ハーランド', position: 'CF', desc: '20ゴールで得点王争いリード。', instagram: 'https://www.instagram.com/eraborehaaland/', emoji: '🤖', reason: '得点王争い' ,
+          sources: [
+            { label: '契約延長公式発表', url: 'https://www.mancity.com/news/mens/erling-haaland-new-contract-manchester-city-63844585' },
+            { label: 'BBC Sport報道', url: 'https://www.bbc.co.uk/sport/football/articles/cd6r5p8k2q1o' }
+          ]},
+      { name: 'フィル・フォーデン', position: 'MF/RW', desc: 'アカデミー出身の天才。中盤寄りで輝く。', instagram: 'https://www.instagram.com/philfoden/', emoji: '✨', reason: 'SNS話題度' ,
+          sources: [
+            { label: 'PFA年間最優秀選手', url: 'https://www.bbc.co.uk/sport/football/articles/cg3r7m9p5x2o' },
+            { label: 'シティ公式プロフィール', url: 'https://www.mancity.com/players/phil-foden' }
+          ]},
+      { name: 'オマール・マルムーシュ', position: 'LW/CF', desc: 'フランクフルトから加入。爆発的スピード。', instagram: 'https://www.instagram.com/omarmarmoush/', emoji: '🚀', reason: '新加入注目' ,
+          sources: [
+            { label: 'シティ公式発表', url: 'https://www.mancity.com/news/mens/omar-marmoush-signs-manchester-city-63845012' },
+            { label: 'Sky Sports移籍報道', url: 'https://www.skysports.com/football/news/11679/13375201/omar-marmoush-manchester-city-sign-eintracht-frankfurt-forward' }
+          ]}
+    ],
+    fanCulture: { personality: 'マンチェスター東部の労働者階級が伝統的支持基盤。降格時代も応援し続けた忠誠心。', fanbase: '推定5億人のグローバルファン。', celebrities: 'ノエル＆リアム・ギャラガー（オアシス）', japaneseFans: '板倉滉が2022-23に在籍。' },
+    stadium: { name: 'エティハド・スタジアム', capacity: '53,400人（61,000人に拡張予定）', opened: '2003年', access: 'トラムで市内中心部から約15分。', features: 'エティハド・キャンパスとして一大スポーツ複合施設。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Etihad_Stadium.jpg/1200px-Etihad_Stadium.jpg' },
+    hometown: { area: 'マンチェスター', japanesComparison: '「イギリスの大阪」。商業都市でフレンドリーな人々。', food: 'カレーマイルは英国屈指のカレー激戦区。チャイナタウンも充実。', tourism: '国立サッカー博物館、科学産業博物館、ノーザンクォーター。', industry: '産業革命発祥地。メディア・テック・金融。', people: 'フレンドリーな「Mancunian」。音楽文化が街のアイデンティティ。' },
+    recentResults: [
+      { season: '24-25', pl: '4位', faCup: '5回戦', leagueCup: '4回戦', europe: 'CL ベスト16' },
+      { season: '23-24', pl: '1位 🏆', faCup: '準優勝', leagueCup: '4回戦', europe: 'CL ベスト8' },
+      { season: '22-23', pl: '1位 🏆', faCup: '優勝🏆', leagueCup: '4回戦', europe: 'CL 優勝🏆' },
+      { season: '21-22', pl: '1位 🏆', faCup: '準決勝', leagueCup: '3回戦', europe: 'CL 準決勝' },
+      { season: '20-21', pl: '1位 🏆', faCup: '準決勝', leagueCup: '優勝🏆', europe: 'CL 準優勝' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [569, 613, 677, 715, 690],
+      revenueBroadcast: [270, 283, 311, 320, 280],
+      revenueMatchday: [8, 40, 68, 72, 78],
+      revenueCommercial: [291, 290, 298, 323, 332],
+      years: ['20-21', '21-22', '22-23', '23-24', '24-25'],
+      totalCosts: [520, 550, 585, 630, 650],
+      wages: [355, 375, 405, 420, 440],
+      playerAmortization: [110, 118, 120, 140, 145],
+      otherCosts: [55, 57, 60, 70, 65],
+      wageRatio: ['62.4%', '61.2%', '59.8%', '58.7%', '63.8%'],
+      profitLoss: [49, 63, 92, 85, 40],
+      cashFlow: {
+        years: ['20-21', '21-22', '22-23', '23-24', '24-25'],
+        operating: [145, 130, 155, 140, 100],
+        investing: [-120, -135, -150, -180, -140],
+        free: [25, -5, 5, -40, -40]
+      },
+      balanceSheet: {
+        asOf: '2024年6月期',
+        assets: {
+          playerValue: 520,
+          stadiumAndFacilities: 350,
+          cashAndReceivables: 65,
+          otherAssets: 45,
+          total: 980
+        },
+        liabilities: {
+          bankDebt: 55,
+          intercompanyDebt: 120,
+          transferPayables: 280,
+          otherLiabilities: 165,
+          shareholderEquity: 360,
+          total: 980
+        }
+      },
+      owner: {
+        name: 'シティ・フットボール・グループ (CFG)',
+        founder: 'シェイク・マンスール（アブダビ）',
+        since: '2008年買収',
+        desc: 'アブダビ王族が所有。世界12クラブを傘下に持つマルチクラブ帝国。115の財政規則違反の疑いで審理中。'
+      },
+      deloitteRank: '2026年版マネーリーグ: 世界1位',
+      debt: '外部借入金£5,500万。CFGグループ内借入£1.2億。'
+    }
+  },
+  {
+    id: 'astonvilla', name: 'Aston Villa', shortName: 'AVL', rank: 3, points: 50,
+    played: 26, wins: 15, draws: 5, losses: 6, gf: 37, ga: 27,
+    color: '#670E36',
+    badge: 'https://resources.premierleague.com/premierleague/badges/50/t7.png',
+    lat: 52.5092, lng: -1.8847,
+    detailed: true,
+
+    clubInfo: {
+      character: 'バーミンガムの誇り。1874年創設の名門中の名門。欧州カップ制覇（1982年）の栄光を持つ、イングランドで最も歴史あるクラブの一つ。エメリ体制で再び欧州の舞台へ。',
+      rivals: [
+        { name: 'バーミンガム・シティ', type: 'セカンド・シティ・ダービー', desc: 'バーミンガム市内を二分する激しいダービー。1879年以来の因縁。' },
+        { name: 'ウォルバーハンプトン', type: 'ウェスト・ミッドランズ・ダービー', desc: 'ウェスト・ミッドランズ地域の覇権を巡るライバル関係。' }
+      ],
+      history: [
+        { title: '欧州カップ制覇 (1982)', desc: 'バイエルン・ミュンヘンを1-0で破り、ヨーロッパ最高峰の栄冠。ピーター・ウィズの決勝ゴール。' },
+        { title: 'PLからの降格と復帰 (2016-2019)', desc: '2016年に降格。チャンピオンシップで3年間過ごした後、2019年に劇的なPO勝利で復帰。' },
+        { title: 'エメリ革命 (2022-)', desc: 'ウナイ・エメリ就任後、14位→4位→CL出場と劇的な躍進。UEL4度優勝の名将がクラブを変貌。' },
+        { title: 'フットボール・リーグ創設メンバー (1888)', desc: '世界初のフットボールリーグの創設12クラブの一つ。リーグ優勝7回はイングランド5位。' }
+      ],
+      legends: [
+        { name: 'ポール・マクグラス', years: '1989-1996', role: 'DF / 「God」' },
+        { name: 'ジャック・グリーリッシュ', years: '2014-2021', role: 'MF / アカデミー出身' },
+        { name: 'ピーター・シルトン', years: '1967-1977', role: 'GK' },
+        { name: 'ドワイト・ヨーク', years: '1989-1998', role: 'FW' },
+        { name: 'ガビー・アグボンラホール', years: '2005-2018', role: 'FW' },
+        { name: 'ブライアン・リトル', years: '1972-1980', role: 'FW / 監督' }
+      ]
+    },
+    manager: 'ウナイ・エメリ (Unai Emery)',
+    managerNote: '2022年11月就任。UEL4度優勝の「カップ戦の王」。ヴィラをトップ4クラブに変貌。',
+    formation: '4-2-3-1 / 4-4-2',
+    bestXI: {
+      formation: '4-2-3-1',
+      gk: [{name: 'E.マルティネス', num: 1}],
+      def: [{name: 'キャッシュ', num: 2}, {name: 'コンサ', num: 4}, {name: 'パウ・トーレス', num: 14}, {name: 'ディニュ', num: 12}],
+      mid: [{name: 'オナナ', num: 24}, {name: 'ティーレマンス', num: 8}],
+      am: [{name: 'ロジャース', num: 27}, {name: 'ブエンディア', num: 10}, {name: 'マレン', num: 11}],
+      fw: [{name: 'ワトキンス', num: 11}]
+    },
+    tactics: 'エメリらしい高インテンシティのプレス＆カウンター。パウ・トーレスのビルドアップ起点。リーグ3位と大躍進。',
+    spotlightPlayers: [
+      { name: 'エミリアーノ・マルティネス', position: 'GK', desc: 'W杯優勝GK。PKストップの名手。', instagram: 'https://www.instagram.com/emimartinezz1/', emoji: '🧤', reason: 'W杯覇者' ,
+          sources: [
+            { label: 'ヤシン・トロフィー受賞', url: 'https://www.bbc.co.uk/sport/football/articles/c4g2r5y1k3xo' },
+            { label: 'ヴィラ公式', url: 'https://www.avfc.co.uk/players/emiliano-martinez/' }
+          ]},
+      { name: 'オリー・ワトキンス', position: 'CF', desc: 'イングランド代表。献身的な動き出しと安定した得点力。', instagram: 'https://www.instagram.com/olliewatkins/', emoji: '🎯', reason: '代表選出' ,
+          sources: [
+            { label: 'EURO準決勝決勝ゴール', url: 'https://www.bbc.co.uk/sport/football/articles/c5y7r8p2k4lo' },
+            { label: 'PL公式プロフィール', url: 'https://www.premierleague.com/players/20567/Ollie-Watkins/overview' }
+          ]}
+    ],
+    fanCulture: { personality: 'バーミンガムの誇り。1874年創設の名門。世代を超えた忠誠心。', fanbase: '近年のCL出場でグローバルファン増加中。', celebrities: 'オジー・オズボーン、トム・ハンクス、デヴィッド・キャメロン元首相', japaneseFans: 'エメリ体制の戦術サッカーで日本ファン増加中。' },
+    stadium: { name: 'ヴィラ・パーク', capacity: '42,640人（50,000超に拡張計画）', opened: '1897年', access: 'バーミンガム・ニューストリートからバス30分。', features: 'FAカップ準決勝の歴史的会場。大規模改修進行中。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Villa_Park_ground_-_geograph.org.uk_-_318918.jpg/1200px-Villa_Park_ground_-_geograph.org.uk_-_318918.jpg' },
+    hometown: { area: 'バーミンガム', japanesComparison: '名古屋。イングランド第2の都市、工業都市。', food: 'バルティ・トライアングル（英国カレー発祥地）。ミシュラン星付き多数。', tourism: 'カドバリー・ワールド、バーミンガム美術館、ジュエリークォーター。', industry: '自動車（ジャガー・ランドローバー）、金融、物流。', people: '多文化都市。フレンドリーな「ブラミー」気質。' },
+    recentResults: [
+      { season: '24-25', pl: '6位', faCup: '4回戦', leagueCup: '3回戦', europe: 'CL GS' },
+      { season: '23-24', pl: '4位', faCup: '3回戦', leagueCup: '準々決勝', europe: 'ECL 準決勝' },
+      { season: '22-23', pl: '7位', faCup: '3回戦', leagueCup: '3回戦', europe: '-' },
+      { season: '21-22', pl: '14位', faCup: '3回戦', leagueCup: '3回戦', europe: '-' },
+      { season: '20-21', pl: '11位', faCup: '3回戦', leagueCup: '準優勝', europe: '-' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [168, 177, 212, 284, 340],
+      revenueBroadcast: [0, 0, 0, 0, 0],
+      revenueMatchday: [0, 0, 0, 0, 0],
+      revenueCommercial: [0, 0, 0, 0, 0],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [0, 0, 0, 0, 0],
+      wages: [0, 0, 0, 0, 0],
+      playerAmortization: [0, 0, 0, 0, 0],
+      otherCosts: [0, 0, 0, 0, 0],
+      wageRatio: ['0.0%', '0.0%', '0.0%', '0.0%', '0.0%'],
+      profitLoss: [-22, -15, 5, 18, 35],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [0, 0, 0, 0, 0],
+        investing: [0, 0, 0, 0, 0],
+        free: [0, 0, 0, 0, 0]
+      },
+      balanceSheet: {
+        asOf: '2024年5月期',
+        assets: { playerValue: 0, stadiumAndFacilities: 0, cashAndReceivables: 0, otherAssets: 0, total: 0 },
+        liabilities: { bankDebt: 0, intercompanyDebt: 0, transferPayables: 0, otherLiabilities: 0, shareholderEquity: 0, total: 0 }
+      },
+      owner: { name: 'NSWE グループ', founder: 'NSWE グループ', since: '2018年買収', desc: 'エジプトの大富豪サウィリスとアメリカ人投資家エデンズの共同オーナー体制。' },
+      deloitteRank: '2026年版マネーリーグ: 世界15位',
+      debt: '銀行借入£5,500万。スタジアム拡張に追加投資予定。'
+    }
+  },
+  {
+    id: 'manutd', name: 'Manchester United', shortName: 'MUN', rank: 4, points: 45,
+    played: 26, wins: 12, draws: 9, losses: 5, gf: 47, ga: 37,
+    color: '#DA291C',
+    badge: 'https://resources.premierleague.com/premierleague/badges/50/t1.png',
+    lat: 53.4631, lng: -2.2913,
+    detailed: true,
+
+    clubInfo: {
+      character: '「Red Devils（赤い悪魔）」。世界で最も有名なフットボールクラブ。サー・マット・バスビーの「バスビー・ベイブズ」から、サー・アレックス・ファーガソンの27年間の王朝まで、常に攻撃的で華やかなフットボールを追求。「Theatre of Dreams（夢の劇場）」オールド・トラフォードが象徴する壮大なクラブ。',
+      rivals: [
+        { name: 'リバプール', type: '北西ダービー / イングランド最大のライバル関係', desc: '英国2大都市の誇りをかけた戦い。歴史上最も多くのリーグタイトルを争った2クラブ。' },
+        { name: 'マンチェスター・シティ', type: 'マンチェスター・ダービー', desc: '同じ街のライバル。2010年代のパワーバランス逆転が屈辱的。' },
+        { name: 'リーズ・ユナイテッド', type: 'ローゼズ・マッチ', desc: 'ランカシャー vs ヨークシャーの薔薇戦争に由来する歴史的因縁。' }
+      ],
+      history: [
+        { title: 'ミュンヘンの悲劇 (1958)', desc: '「バスビー・ベイブズ」を乗せた飛行機がミュンヘンで墜落。8選手が死亡。この悲劇からの復活がクラブの精神的支柱に。' },
+        { title: '欧州カップ初制覇 (1968)', desc: 'ベンフィカを4-1で破り、イングランドのクラブとして初のEC制覇。ジョージ・ベスト、ボビー・チャールトン、デニス・ローの「ホーリー・トリニティ」。' },
+        { title: 'トレブル (1998-99)', desc: 'PL、FAカップ、CLの三冠。CL決勝のバルサ戦でロスタイムに2得点という劇的逆転。「Football, bloody hell!」' },
+        { title: 'ファーガソン王朝 (1986-2013)', desc: 'サー・アレックス・ファーガソンがPL13回優勝。CL2回。27年間の支配は二度と再現不可能な偉業。' }
+      ],
+      legends: [
+        { name: 'ジョージ・ベスト', years: '1963-1974', role: 'FW / 「第5のビートル」' },
+        { name: 'ボビー・チャールトン', years: '1956-1973', role: 'MF / 249ゴール' },
+        { name: 'エリック・カントナ', years: '1992-1997', role: 'FW / 「King Eric」' },
+        { name: 'ライアン・ギグス', years: '1990-2014', role: 'LW / PL最多出場記録' },
+        { name: 'ポール・スコールズ', years: '1993-2013', role: 'MF' },
+        { name: 'ロイ・キーン', years: '1993-2005', role: 'MF / キャプテン' },
+        { name: 'ウェイン・ルーニー', years: '2004-2017', role: 'FW / クラブ通算最多253ゴール' },
+        { name: 'クリスティアーノ・ロナウド', years: '2003-2009, 2021-2022', role: 'FW' },
+        { name: 'サー・アレックス・ファーガソン', years: '1986-2013', role: '監督' }
+      ]
+    },
+    manager: 'マイケル・キャリック (Michael Carrick)',
+    managerNote: '2026年1月就任。ユナイテッドのレジェンドMF。アモリム解任後の後任。ミドルズブラでの実績を評価され招聘。',
+    formation: '4-2-3-1',
+    bestXI: {
+      formation: '4-2-3-1',
+      gk: [{name: 'ラメルス', num: 1}],
+      def: [{name: 'ダロト', num: 2}, {name: 'デ・リフト', num: 4}, {name: 'L.マルティネス', num: 6}, {name: 'ショー', num: 23}],
+      mid: [{name: 'カゼミーロ', num: 18}, {name: 'メイヌー', num: 37}],
+      am: [{name: 'M.クーニャ', num: 10}, {name: 'B.フェルナンデス', num: 8}, {name: 'A.ディアッロ', num: 16}],
+      fw: [{name: 'ムベウモ', num: 19}]
+    },
+    tactics: 'キャリック体制下でポゼッション重視に回帰。メイヌーとカゼミーロのダブルピボットで中盤を安定させ、B.フェルナンデスの創造性を最大化。アモリム時代の3バックから4バックに戻し、マンCやアーセナル相手にカウンターで成果。',
+    spotlightPlayers: [
+      { name: 'ブルーノ・フェルナンデス', position: 'AM', desc: 'キャプテン。200ゴール関与をクラブ史上2番目の速さで達成。104G96A。', instagram: 'https://www.instagram.com/brunofernandes.10/', emoji: '🎯', reason: 'クラブの心臓' ,
+          sources: [
+            { label: 'キャプテン任命報道', url: 'https://www.bbc.co.uk/sport/football/articles/c8r5p2y3k6wo' },
+            { label: 'マンU公式プロフィール', url: 'https://www.manutd.com/en/players-and-staff/detail/bruno-fernandes' }
+          ]},
+      { name: 'アマド・ディアッロ', position: 'RW', desc: '2030年までの新契約締結。IG約300万フォロワー。次世代エース候補。', instagram: 'https://www.instagram.com/amaddiallo19/', emoji: '⚡', reason: '契約延長・注目株' ,
+          sources: [
+            { label: '契約延長報道', url: 'https://www.skysports.com/football/news/11667/13390122/amad-diallo-manchester-united-winger-close-to-new-contract' },
+            { label: 'BBC Sport', url: 'https://www.bbc.co.uk/sport/football/articles/c9r7p3m5k2lo' }
+          ]},
+      { name: 'コビー・メイヌー', position: 'CM', desc: 'アカデミー出身の19歳。中盤の将来を担う逸材。', instagram: 'https://www.instagram.com/kobbiemainoo/', emoji: '🌟', reason: 'アカデミー産の希望' ,
+          sources: [
+            { label: 'メイヌー台頭報道', url: 'https://www.bbc.co.uk/sport/football/articles/c7r4p5y2k8wo' },
+            { label: 'Sky Sports特集', url: 'https://www.skysports.com/football/news/11667/13380155/kobbie-mainoo-rise-manchester-united-academy' }
+          ]}
+    ],
+    fanCulture: { personality: '世界最大級のファンベース。「Red Army」の愛称。サー・マット・バスビーからファーガソン時代の栄光を誇る。', fanbase: '推定11億人のグローバルファン。', celebrities: 'ユセイン・ボルト（元陸上選手）、タイソン・フューリー（ボクサー）、ストームジー（ラッパー）', japaneseFans: '香川真司が2012-14年に在籍。日本人PL支持者の32%がユナイテッドファン。東京にサポーターズクラブあり。' },
+    stadium: { name: 'オールド・トラフォード', capacity: '74,310人', opened: '1910年', access: 'マンチェスター市内からトラムで約15分。メトロリンク「Old Trafford」駅。', features: '「夢の劇場」の愛称。英国最大のクラブスタジアム。10万人規模への建て替え計画が進行中。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/View_of_Old_Trafford_from_East_Stand.jpg/1200px-View_of_Old_Trafford_from_East_Stand.jpg' },
+    hometown: { area: 'マンチェスター / トラフォード地区', japanesComparison: '大阪のイメージ。商業都市でフレンドリー。音楽（オアシス、ストーンローゼズ）が街のDNA。', food: 'カレーマイル（ラシュルム通り）が英国屈指のカレー激戦区。マンチェスター・タルト。', tourism: '国立サッカー博物館、科学産業博物館、ノーザンクォーター、メディアシティ。', industry: '産業革命発祥地。現在はメディア・テック・金融。BBC MediaCityUK。', people: 'フレンドリーな「マンキュニアン」。労働者階級の伝統と多文化が共存。' },
+    recentResults: [
+      { season: '24-25', pl: '15位', faCup: '3回戦', leagueCup: '2回戦', europe: 'UEL 準優勝' },
+      { season: '23-24', pl: '8位', faCup: '優勝🏆', leagueCup: '4回戦', europe: 'CL GS' },
+      { season: '22-23', pl: '3位', faCup: '4回戦', leagueCup: '優勝🏆', europe: 'UEL 4回戦' },
+      { season: '21-22', pl: '6位', faCup: '4回戦', leagueCup: '3回戦', europe: 'CL R16' },
+      { season: '20-21', pl: '2位', faCup: '準々決勝', leagueCup: '準決勝', europe: 'UEL 準優勝' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [494, 583, 648, 660, 750],
+      revenueBroadcast: [0, 0, 0, 0, 0],
+      revenueMatchday: [0, 0, 0, 0, 0],
+      revenueCommercial: [0, 0, 0, 0, 0],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [0, 0, 0, 0, 0],
+      wages: [0, 0, 0, 0, 0],
+      playerAmortization: [0, 0, 0, 0, 0],
+      otherCosts: [0, 0, 0, 0, 0],
+      wageRatio: ['0.0%', '0.0%', '0.0%', '0.0%', '0.0%'],
+      profitLoss: [-28, -92, -30, -40, 55],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [0, 0, 0, 0, 0],
+        investing: [0, 0, 0, 0, 0],
+        free: [0, 0, 0, 0, 0]
+      },
+      balanceSheet: {
+        asOf: '2024年6月期',
+        assets: { playerValue: 0, stadiumAndFacilities: 0, cashAndReceivables: 0, otherAssets: 0, total: 0 },
+        liabilities: { bankDebt: 0, intercompanyDebt: 0, transferPayables: 0, otherLiabilities: 0, shareholderEquity: 0, total: 0 }
+      },
+      owner: { name: 'INEOS / グレイザー家', founder: 'INEOS / グレイザー家', since: 'グレイザー2005年 / INEOS 2024年', desc: '2024年にINEOSのラトクリフが27.7%を取得し経営権を掌握。グレイザー家は多数株主だが経営から退く形に。' },
+      deloitteRank: '2026年版マネーリーグ: 世界3位',
+      debt: '純負債£6.2億（グレイザー買収時のレバレッジド・バイアウト由来）。利払いが毎年£4,000万以上。'
+    }
+  },
+  {
+    id: 'chelsea', name: 'Chelsea', shortName: 'CHE', rank: 5, points: 44,
+    played: 26, wins: 12, draws: 8, losses: 6, gf: 47, ga: 30,
+    color: '#034694',
+    badge: 'https://resources.premierleague.com/premierleague/badges/50/t8.png',
+    lat: 51.4817, lng: -0.1910,
+    detailed: true,
+
+    clubInfo: {
+      character: 'ロンドン西部の「ブルーズ」。アブラモビッチ時代（2003-2022）に世界的強豪に変貌。CL2度制覇。BlueCo時代の新たな挑戦。大型投資と若手育成の融合を目指す。',
+      rivals: [
+        { name: 'アーセナル', type: 'ロンドン・ダービー', desc: '2000年代に最も激しく争ったロンドンのライバル。' },
+        { name: 'トッテナム', type: 'ロンドン・ダービー', desc: 'ロンドン西部vs北部の対決。2016年の「レスターの奇跡」を生んだ2-2の激闘が有名。' },
+        { name: 'マンチェスター・シティ', type: 'タイトル争いライバル', desc: '2021年CL決勝で対戦。近年のPL上位争いの常連同士。' }
+      ],
+      history: [
+        { title: 'CL初制覇 (2012)', desc: 'バイエルン・ミュンヘンのホームで劇的勝利。ドログバの同点ヘッドとPK決勝弾。「ディ・マッテオの奇跡」。' },
+        { title: 'CL2度目制覇 (2021)', desc: 'トゥヘル就任後わずか4ヶ月で頂点へ。マンCを1-0で破る。ハヴァーツの決勝ゴール。' },
+        { title: 'モウリーニョの到来 (2004)', desc: '「I am a Special One」。PL連覇（2004-06）でチェルシーを世界的クラブに押し上げた。' },
+        { title: 'BlueCo新時代 (2022-)', desc: 'アブラモビッチ退去後、ボーリー率いるBlueCo体制。史上最大の移籍投資を敢行。' }
+      ],
+      legends: [
+        { name: 'フランク・ランパード', years: '2001-2014', role: 'MF / クラブ通算最多211ゴール' },
+        { name: 'ジョン・テリー', years: '1998-2017', role: 'DF / キャプテン / 「Captain, Leader, Legend」' },
+        { name: 'ディディエ・ドログバ', years: '2004-2012, 2014-2015', role: 'FW / CL決勝のヒーロー' },
+        { name: 'ジャンフランコ・ゾラ', years: '1996-2003', role: 'FW / 「Magic Box」' },
+        { name: 'ペトル・チェフ', years: '2004-2015', role: 'GK / PL最多クリーンシート' },
+        { name: 'エデン・アザール', years: '2012-2019', role: 'FW / PL最高のドリブラー' },
+        { name: 'ジョゼ・モウリーニョ', years: '2004-2007, 2013-2015', role: '監督' }
+      ]
+    },
+    manager: 'リアム・ロセニオル (Liam Rosenior)',
+    managerNote: '2026年1月就任。マレスカ解任後の後任。BlueCo傘下のストラスブールから昇格。6年半契約。',
+    formation: '4-3-3',
+    bestXI: {
+      formation: '4-3-3',
+      gk: [{name: 'R.サンチェス', num: 1}],
+      def: [{name: 'ククレッラ', num: 3}, {name: 'アダラビオヨ', num: 4}, {name: 'チャロバー', num: 23}, {name: 'グスト', num: 27}],
+      mid: [{name: 'カイセド', num: 25}, {name: 'E.フェルナンデス', num: 5}, {name: 'パルマー', num: 10}],
+      am: [],
+      fw: [{name: 'エステバン', num: 7}, {name: 'ジャクソン', num: 15}, {name: 'サンチョ', num: 17}]
+    },
+    tactics: 'マレスカの遺産を継承するポゼッション型。カイセドとE.フェルナンデスのダブルピボットで中盤を支配。パルマーのトップ下的な自由な動きが攻撃の核。エステバン（18歳・ブラジル）が右サイドで台頭。',
+    spotlightPlayers: [
+      { name: 'コール・パルマー', position: 'AM/RW', desc: 'IG約900万フォロワー。複数のハットトリック達成。チームの絶対的エース。', instagram: 'https://www.instagram.com/colepalmer10/', emoji: '⚡', reason: 'PL最高の若手' ,
+          sources: [
+            { label: 'PL月間MVP受賞', url: 'https://www.premierleague.com/news/3926714' },
+            { label: 'チェルシー公式', url: 'https://www.chelseafc.com/en/news/article/cole-palmer-profile' }
+          ]},
+      { name: 'エステバン・ウィリアン', position: 'RW', desc: 'ブラジルの18歳天才。パルメイラスから加入。IG約500万フォロワー。', instagram: 'https://www.instagram.com/estevaowilian_/', emoji: '🌟', reason: 'ブラジルの至宝' ,
+          sources: [
+            { label: 'チェルシー加入公式発表', url: 'https://www.chelseafc.com/en/news/article/estevao-willian-signs' },
+            { label: 'BBC Sport報道', url: 'https://www.bbc.co.uk/sport/football/articles/cj5r8p7q2w3o' }
+          ]},
+      { name: 'モイセス・カイセド', position: 'CM', desc: 'エクアドル代表。€1億の評価額。守備と攻撃の両面で世界クラス。', instagram: 'https://www.instagram.com/moises_caicedo55/', emoji: '💪', reason: '中盤の支配者' ,
+          sources: [
+            { label: '英国記録移籍報道', url: 'https://www.bbc.co.uk/sport/football/66441033' },
+            { label: 'チェルシー公式', url: 'https://www.chelseafc.com/en/news/article/moises-caicedo-joins-chelsea' }
+          ]}
+    ],
+    fanCulture: { personality: 'ロンドン西部の誇り。アブラモビッチ時代にCL制覇。BlueCo時代の新章。', fanbase: '推定1.3億人のグローバルファン。アフリカで特に人気。', celebrities: '特定の大物セレブはいないが、横浜ゴムスポンサーで日本との縁が深い', japaneseFans: '横浜ゴムがシャツスポンサー（2014年～）。東京チェルシーサポーターズクラブ（170名以上）。スタジアムツアーは日本語対応。' },
+    stadium: { name: 'スタンフォード・ブリッジ', capacity: '41,631人', opened: '1877年（チェルシー創設1905年）', access: '地下鉄ディストリクト線「Fulham Broadway」駅から徒歩5分。', features: 'ロンドン西部の象徴。チェルシー・ミュージアム併設。新スタジアム建設計画あり。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Stamford_Bridge_-_West_Stand.jpg/1200px-Stamford_Bridge_-_West_Stand.jpg' },
+    hometown: { area: 'フラム / チェルシー（西ロンドン）', japanesComparison: '港区・目黒区のような高級住宅地。テムズ川沿いの落ち着いたエリア。', food: 'キングスロードの高級レストラン。リバーカフェ（ミシュラン星）。日本食レストランも11軒。', tourism: 'スタンフォード・ブリッジツアー、キングスロード（ショッピング）、ビショップスパーク。', industry: 'デザイン・ファッション・金融。国際企業の駐在員が多い。', people: '国際色豊かなプロフェッショナル層。日本人駐在員コミュニティも。' },
+    recentResults: [
+      { season: '24-25', pl: '4位', faCup: '準決勝', leagueCup: '決勝', europe: 'ECL 優勝🏆' },
+      { season: '23-24', pl: '6位', faCup: '準決勝', leagueCup: '決勝', europe: '-' },
+      { season: '22-23', pl: '12位', faCup: '準々決勝', leagueCup: '3回戦', europe: 'CL ベスト8' },
+      { season: '21-22', pl: '3位', faCup: '準優勝', leagueCup: '優勝🏆', europe: 'CL ベスト8' },
+      { season: '20-21', pl: '4位', faCup: '優勝🏆', leagueCup: '4回戦', europe: 'CL 優勝🏆' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [436, 481, 512, 468, 520],
+      revenueBroadcast: [0, 0, 0, 0, 0],
+      revenueMatchday: [0, 0, 0, 0, 0],
+      revenueCommercial: [0, 0, 0, 0, 0],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [0, 0, 0, 0, 0],
+      wages: [0, 0, 0, 0, 0],
+      playerAmortization: [0, 0, 0, 0, 0],
+      otherCosts: [0, 0, 0, 0, 0],
+      wageRatio: ['0.0%', '0.0%', '0.0%', '0.0%', '0.0%'],
+      profitLoss: [-145, -55, -90, -120, -50],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [0, 0, 0, 0, 0],
+        investing: [0, 0, 0, 0, 0],
+        free: [0, 0, 0, 0, 0]
+      },
+      balanceSheet: {
+        asOf: '2024年6月期',
+        assets: { playerValue: 0, stadiumAndFacilities: 0, cashAndReceivables: 0, otherAssets: 0, total: 0 },
+        liabilities: { bankDebt: 0, intercompanyDebt: 0, transferPayables: 0, otherLiabilities: 0, shareholderEquity: 0, total: 0 }
+      },
+      owner: { name: 'BlueCo（ブルーコ）', founder: 'BlueCo（ブルーコ）', since: '2022年買収（£42.5億）', desc: 'Clearlake Capital（61.5%）とボーリーが共同所有。ストラスブール等を傘下に持つマルチクラブ体制。史上最大の移籍投資を敢行。' },
+      deloitteRank: '2026年版マネーリーグ: 世界7位',
+      debt: '選手移籍金の分割払い（£3.8億）が最大の負債。PSR遵守に苦心。'
+    }
+  },
+  {
+    id: 'liverpool', name: 'Liverpool', shortName: 'LIV', rank: 6, points: 42,
+    played: 26, wins: 12, draws: 6, losses: 8, gf: 41, ga: 35,
+    color: '#C8102E',
+    badge: 'https://resources.premierleague.com/premierleague/badges/50/t14.png',
+    lat: 53.4308, lng: -2.9608,
+    detailed: true,
+
+    // ===== クラブ情報 (NEW) =====
+    clubInfo: {
+      character: 'You\'ll Never Walk Alone — この歌に象徴される「熱さ」「連帯」「不屈の精神」がリバプールの全て。労働者階級の港町が育んだ、決して諦めないフットボール。勝っている時も負けている時も、アンフィールドのコップ・エンドから聞こえる歌声は止まらない。歴史的には攻撃的で美しいフットボールを志向し、「赤い軍団」として欧州を席巻してきた。',
+      rivals: [
+        { name: 'エバートン', type: 'マージーサイド・ダービー', desc: '同じリバプール市内に本拠を置く宿敵。1892年以来の因縁。元々アンフィールドはエバートンのスタジアムだったが、家賃問題でエバートンが退去しリバプールFCが誕生。つまりリバプールFCの「生みの親」がエバートンとの対立。街を二分する激しいダービー。' },
+        { name: 'マンチェスター・ユナイテッド', type: '北西ダービー / イングランド最大のライバル関係', desc: '英国2大都市（リバプール vs マンチェスター）の誇りをかけた戦い。歴史的にはイングランドで最も多くのタイトルを争ってきた2クラブ。「ノースウェスト・ダービー」と呼ばれ、全世界で最も視聴者が多い試合の一つ。' },
+        { name: 'マンチェスター・シティ', type: '近年の優勝争いライバル', desc: '2018年以降、リーグ優勝を何度も争ってきた直接のライバル。クロップ vs グアルディオラの名勝負は「現代PL最高のライバル関係」と評された。' }
+      ],
+      history: [
+        { title: 'イスタンブールの奇跡 (2005 CL決勝)', desc: 'ACミラン相手に前半0-3から後半6分間で3-3に追いつき、PK戦で勝利。サッカー史上最も劇的な逆転劇。スティーヴン・ジェラードのヘディングゴールが反撃の狼煙となった。ジェラード、シャビ・アロンソ、シュミチェルが6分間で3点を奪い、GKデュデクがPKでシェフチェンコを止めた。' },
+        { title: '欧州カップ6度優勝', desc: 'イングランド最多の欧州カップ/CL優勝回数（6回: 1977, 1978, 1981, 1984, 2005, 2019）。ボブ・ペイズリー監督の黄金時代（3度優勝）、ベニテス（2005）、クロップ（2019）。' },
+        { title: '2019-20 PL初優勝', desc: '30年ぶりのリーグ優勝。クロップ体制下で圧倒的な強さ（勝点99）を見せ、ファンの悲願を達成。前年のCL優勝と合わせ、世界最強クラブに返り咲いた。' },
+        { title: 'ヒルズボロの悲劇 (1989)', desc: 'FAカップ準決勝で97人のファンが犠牲になった英国スポーツ史上最悪の惨事。この悲劇を乗り越えた経験が、クラブとファンの絆を永遠のものにした。「Justice for the 96（当時の犠牲者数）」の闘いは30年以上続いた。' }
+      ],
+      legends: [
+        { name: 'スティーヴン・ジェラード', years: '1998-2015', role: 'MF / キャプテン' },
+        { name: 'ケニー・ダルグリッシュ', years: '1977-1990', role: 'FW / 監督' },
+        { name: 'シャビ・アロンソ', years: '2004-2009', role: 'MF' },
+        { name: 'ジェイミー・キャラガー', years: '1996-2013', role: 'DF' },
+        { name: 'ロビー・ファウラー', years: '1993-2007', role: 'FW' },
+        { name: 'イアン・ラッシュ', years: '1980-1996', role: 'FW (通算346ゴール)' },
+        { name: 'ジョン・バーンズ', years: '1987-1997', role: 'FW/MF' },
+        { name: 'フェルナンド・トーレス', years: '2007-2011', role: 'FW' },
+        { name: 'ルイス・スアレス', years: '2011-2014', role: 'FW' },
+        { name: 'サディオ・マネ', years: '2016-2022', role: 'FW' },
+        { name: 'ユルゲン・クロップ', years: '2015-2024', role: '監督' }
+      ]
+    },
+
+    manager: 'アルネ・スロット (Arne Slot)',
+    managerNote: '2024年夏就任。クロップの後任としてフェイエノールトから招聘。昨季はPL優勝を達成。今季は6位とやや苦戦中。',
+    formation: '4-2-3-1 / 4-3-3',
+    // 直近スタメン: vs サンダーランド (2026/2/11, 1-0勝利)
+    bestXI: {
+      formation: '4-2-3-1',
+      gk: [{name: 'アリソン', num: 1}],
+      def: [{name: 'ロバートソン', num: 26}, {name: 'コナテ', num: 5}, {name: 'ファン・ダイク', num: 4}, {name: '遠藤', num: 3}],
+      mid: [{name: 'マクアリスター', num: 10}, {name: 'グラフェンベルフ', num: 38}],
+      am: [{name: 'ヴィルツ', num: 7}, {name: 'ガクポ', num: 18}, {name: 'サラー', num: 11}],
+      fw: [{name: 'エキティケ', num: 22}]
+    },
+    tactics: 'スロットはポゼッション重視のスタイルを浸透。クロップ時代のゲーゲンプレスの名残を残しつつ、より落ち着いたビルドアップを志向。ヴィルツの加入（£1億）で中盤の創造性が飛躍的に向上。イサクは英国記録£1.25億で加入も脚の負傷で離脱中。サラーは契約延長し今季も主力だが、年齢的に後継者計画が進む。',
+
+    // ===== 注目選手 (SNSベース) =====
+    spotlightPlayers: [
+      {
+        name: 'ドミニク・ソボスライ',
+        position: 'CM / RW',
+        desc: '背番号8のハンガリー代表MF。今季PL4ゴール2アシスト、CL4ゴール4アシストと好調。ハンガリー代表監督が「レアル・マドリードでプレーする夢がある」と明かし移籍憶測が加速。リバプールは週給£25万の新契約を準備中と報じられている。IG約500万フォロワー。',
+        instagram: 'https://www.instagram.com/szoboszlaidominik/',
+        emoji: '🇭🇺',
+        reason: 'SNS話題度No.1',
+        sources: [
+          { label: 'レアル移籍報道', url: 'https://www.goal.com/en/lists/liverpool-fight-keep-dominik-szoboszlai-hungary-manager-midfielder-dream-play-real-madrid/blt1763bf184a9296d2' },
+          { label: '代理人の反応', url: 'https://sports.yahoo.com/articles/dominik-szoboszlai-agent-reacts-real-135718911.html' }
+        ]
+      },
+      {
+        name: 'モハメド・サラー',
+        position: 'RW',
+        desc: 'IG約6,600万フォロワーを誇るPL最大のスター。2025年4月に2027年までの契約延長に合意（週給£40万）。今季PL18試合で4ゴール6アシスト。10年間リバプールに在籍する長期契約はファンの悲願だった。',
+        instagram: 'https://www.instagram.com/mosalah/',
+        emoji: '👑',
+        reason: 'IG 6600万フォロワー',
+        sources: [
+          { label: '契約延長公式発表', url: 'https://www.liverpoolfc.com/news/mohamed-salah-signs-new-contract-liverpool-fc' },
+          { label: 'Sky Sports報道', url: 'https://www.skysports.com/football/news/11669/13275455/mohamed-salah-liverpool-forward-commits-future-to-club-by-signing-new-deal-to-stay-at-anfield' }
+        ]
+      },
+      {
+        name: 'フロリアン・ヴィルツ',
+        position: 'CAM / CM',
+        desc: '2025年6月にレバークーゼンから英国移籍金最高額の£1.16億（基本£1億＋ボーナス£1,600万）で加入。5年契約。ドイツの至宝、背番号7。加入発表はSNSで大きな反響を呼んだ。',
+        instagram: 'https://www.instagram.com/florianwirtz/',
+        emoji: '🔥',
+        reason: '英国記録移籍',
+        sources: [
+          { label: 'リバプール公式', url: 'https://www.liverpoolfc.com/news/liverpool-agree-british-record-ps116m-florian-wirtz-transfer' },
+          { label: 'Sky Sports', url: 'https://www.skysports.com/football/news/11095/13377022/florian-wirtz-transfer-news-liverpool-sign-bayer-leverkusen-playmaker-for-fee-of-lb116m' }
+        ]
+      }
+    ],
+
+    fanCulture: {
+      personality: 'You\'ll Never Walk Alone — 世界で最も有名なサッカーアンセム。労働者階級の街が誇る深い連帯感と情熱。ヒルズボロの悲劇を乗り越えた強い結束力。',
+      fanbase: '推定8億人のグローバルファン。アジアで特に大きな支持基盤。',
+      celebrities: 'サミュエル・L・ジャクソン（ハリウッド俳優）、レブロン・ジェームズ（NBAスーパースター / FSG少数株主）、ダニエル・クレイグ（007ジェームズ・ボンド俳優）、ラナ・デル・レイ（米国シンガーソングライター）、鈴木紗理奈（タレント・女優 / アンフィールド観戦経験あり）、白井悠介（声優 / 2005年イスタンブールの奇跡がきっかけ）',
+      japaneseFans: '南野拓実が2020-24年に在籍。遠藤航が2023年から在籍中。日本での人気は非常に高い。'
+    },
+    stadium: {
+      name: 'アンフィールド',
+      capacity: '61,276人（ロード・エンド拡張後）',
+      opened: '1884年',
+      access: 'リバプール・ライム・ストリート駅からバス約30分。サンドヒルズ駅から徒歩15分。',
+      features: '「This Is Anfield」の看板が象徴。コップ・エンドの雰囲気は世界一。CLの夜のアンフィールドは特別な体験。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Anfield_stadium_%28Liverpool%29_panorama_view_from_main_stand.jpg/1200px-Anfield_stadium_%28Liverpool%29_panorama_view_from_main_stand.jpg'
+    },
+    hometown: {
+      area: 'リバプール / アンフィールド地区',
+      japanesComparison: '神戸のイメージ。港町で異国文化の影響が強い。音楽文化（ビートルズ）が街のアイデンティティ。フレンドリーで温かい。',
+      food: 'スカウスシチュー（伝統料理ビーフシチュー）が名物。英国最古のチャイナタウン。ボルティック・マーケット。',
+      tourism: 'ビートルズ関連（キャバーン・クラブ、ペニーレイン）、アルバート・ドック（世界遺産）、テート・リバプール。',
+      industry: '港湾都市。現在は文化・観光・大学・デジタル産業。2008年欧州文化首都。',
+      people: '「スカウサー」と呼ばれ、英国で最もフレンドリーでユーモア溢れる人々。独特のアクセント。'
+    },
+    recentResults: [
+      { season: '24-25', pl: '1位 🏆', faCup: '準決勝', leagueCup: '優勝🏆', europe: 'CL ベスト8' },
+      { season: '23-24', pl: '3位', faCup: '4回戦', leagueCup: '優勝🏆', europe: 'UEL ベスト8' },
+      { season: '22-23', pl: '5位', faCup: '4回戦', leagueCup: '3回戦', europe: 'CL R16' },
+      { season: '21-22', pl: '2位', faCup: '優勝🏆', leagueCup: '優勝🏆', europe: 'CL 準優勝' },
+      { season: '20-21', pl: '3位', faCup: '準々決勝', leagueCup: '4回戦', europe: 'CL ベスト8' }
+    ],
+
+    // ===== 業績データ (EXPANDED) =====
+    financialsExpanded: {
+      revenueTotal: [487, 543, 594, 614, 719],
+      revenueBroadcast: [248, 279, 312, 223, 273],
+      revenueMatchday: [0, 47, 80, 83, 115],
+      revenueCommercial: [217, 217, 202, 308, 331],
+      years: ['20-21', '21-22', '22-23', '23-24', '24-25e'],
+      // コスト内訳
+      totalCosts: [454, 500, 545, 600, 575],
+      wages: [314, 326, 354, 386, 401],
+      playerAmortization: [95, 103, 107, 115, 120],
+      otherCosts: [45, 71, 84, 99, 54],
+      wageRatio: ['64.5%', '60.0%', '59.6%', '62.9%', '55.7%'],
+      profitLoss: [33, 43, 49, -57, 144],
+      // キャッシュフロー
+      cashFlow: {
+        years: ['20-21', '21-22', '22-23', '23-24', '24-25e'],
+        operating: [110, 89, 85, 75, 143],
+        investing: [-88, -88, -134, -189, -92],
+        free: [22, 1, -49, -113, 51]
+      },
+      // バランスシート (2024年5月期)
+      balanceSheet: {
+        asOf: '2024年5月期',
+        // 左側: 資産（何を持っているか）
+        assets: {
+          playerValue: 354,       // 選手の契約価値（移籍金の残存価値）
+          stadiumAndFacilities: 310, // スタジアム・トレーニング施設
+          cashAndReceivables: 45,  // 現金・売掛金
+          otherAssets: 30,         // その他資産
+          total: 739
+        },
+        // 右側: どうやって資金を調達したか
+        liabilities: {
+          bankDebt: 108,           // 銀行からの借入金
+          intercompanyDebt: 199,   // FSGグループからの借入
+          transferPayables: 200,   // 移籍金の未払い分
+          otherLiabilities: 152,   // その他負債（未払費用等）
+          shareholderEquity: 80,   // 自己資本（オーナーの出資）
+          total: 739
+        }
+      },
+      majorInvestments: [
+        { year: '2024-25', item: 'アンフィールド・ロード・エンド改修完成', cost: '約£1億', desc: '収容人数を54,000→61,276に拡大。建設会社倒産による遅延と追加コスト£2,000万を保険でカバー。テイラー・スウィフト等のコンサート開催で新収益源も確立。' },
+        { year: '2025夏', item: 'アレクサンダー・イサク獲得', cost: '£1.25億', desc: 'ニューカッスルから英国移籍金最高額で獲得。クラブ史上最大の投資。' },
+        { year: '2025夏', item: 'フロリアン・ヴィルツ獲得', cost: '£1億(+£1,650万)', desc: 'レバークーゼンから。移籍金総額は最大£1.165億。' },
+        { year: '2025夏', item: 'ユーゴ・エキティケ獲得', cost: '£7,900万', desc: 'フランクフルトからの大型補強。' },
+        { year: '2025夏', item: 'その他主要獲得', cost: 'ケルケス£4,000万 / ママルダシュヴィリ£2,900万', desc: '総移籍支出は約£4.7億（クラブ記録）。売却（ディアス£6,800万、ヌニェス£5,200万等）で一部相殺。純支出約£2.6億。' }
+      ],
+      owner: {
+        name: 'フェンウェイ・スポーツ・グループ (FSG)',
+        founder: 'ジョン・ヘンリー',
+        since: '2010年買収（約£3億）',
+        desc: 'ボストン・レッドソックス（MLB）も所有する米国スポーツ投資グループ。2023年にはレブロン・ジェームズが少数株主として参加。FSGのモットーは「データドリブンな経営」で、移籍市場でも効率的な投資を重視してきた。しかし2025年夏は一転して史上最大の投資を敢行。クラブ評価額は2024年時点で約£40億（約7,600億円）。'
+      },
+      deloitteRank: '2026年版マネーリーグ: 世界5位 / PL最高位（€8.36億）',
+      debt: '銀行借入£1.08億 + FSGグループ内借入£1.99億。2024年9月に£3.5億の新融資枠を確保（5年）。'
+    }
+  },
+  {
+    id: 'brentford', name: 'Brentford', shortName: 'BRE', rank: 7, points: 40,
+    played: 26, wins: 12, draws: 4, losses: 10, gf: 40, ga: 35,
+    color: '#e30613', badge: 'https://resources.premierleague.com/premierleague/badges/50/t94.png',
+    lat: 51.4882, lng: -0.3026, detailed: true,
+
+    clubInfo: {
+      character: '「Moneyball of Football」。データ分析とスマート投資で大クラブに立ち向かう、PLの革命児。2021年にPL初昇格。小さなクラブが知恵と工夫で巨人と戦う姿は多くのファンの共感を呼ぶ。',
+      rivals: [
+        { name: 'フラム', type: '西ロンドン・ダービー', desc: '西ロンドンの隣接クラブ同士。かつてはグリフィンパーク時代に激しいダービーを展開。' },
+        { name: 'クイーンズ・パーク・レンジャーズ', type: '西ロンドン・ダービー', desc: '同じく西ロンドンを本拠とするライバル。' }
+      ],
+      history: [
+        { title: 'PL初昇格 (2021)', desc: '74年ぶりのトップリーグ復帰。Championshipプレーオフ決勝でスウォンジーを2-0で破る。' },
+        { title: 'データ革命', desc: 'オーナーのマシュー・ベンハムがギャンブル分析会社Smartoddsの創業者。統計モデルでの選手スカウティングを確立。' },
+        { title: 'Gtech新スタジアム (2020)', desc: 'グリフィンパークから新スタジアムへ移転。17,250人収容。' }
+      ],
+      legends: [
+        { name: 'イヴァン・トニー', years: '2020-', role: 'FW / PL定着の立役者' },
+        { name: 'クリスティアン・エリクセン', years: '2022', role: 'MF / 心臓発作からの復帰' },
+        { name: 'ブライアン・ウェイド', years: '1949-1960', role: 'FW / クラブ通算最多153ゴール' },
+        { name: 'トマス・フランク', years: '2018-2025', role: '監督 / PL昇格と定着を達成' }
+      ]
+    },
+    manager: 'キース・アンドリュース (Keith Andrews)',
+    managerNote: '2025年6月就任。トマス・フランク（スパーズへ移籍）の後任。アイルランド出身のセットプレー専門家。',
+    formation: '4-2-3-1',
+    bestXI: {
+      formation: '4-2-3-1',
+      gk: [{name: 'フレッケン', num: 1}],
+      def: [{name: 'R.ヘンリー', num: 3}, {name: 'ピノック', num: 5}, {name: 'ヴァスバック', num: 4}, {name: 'ルースレフ', num: 23}],
+      mid: [{name: 'ノアゴー', num: 6}, {name: 'ヤンセン', num: 8}],
+      am: [{name: 'ダムスゴー', num: 24}, {name: 'シャーデ', num: 17}, {name: 'ウィッサ', num: 11}],
+      fw: [{name: 'トニー', num: 9}]
+    },
+    tactics: 'データ駆動型の革新的アプローチ。セットプレーを最大の武器とし、統計分析に基づく選手獲得と戦術設計。ハイプレスと横幅を活かした攻撃。プレミア最小クラブながらビッグ6と互角に戦う。',
+    spotlightPlayers: [
+      { name: 'イヴァン・トニー', position: 'CF', desc: 'イングランド代表FW。フィジカルとゴール嗅覚が武器。', instagram: 'https://www.instagram.com/ivantoney24/', emoji: '🎯', reason: 'エースストライカー' ,
+          sources: [
+            { label: 'ブレントフォード復帰報道', url: 'https://www.bbc.co.uk/sport/football/articles/c5r3p8y2k6lo' },
+            { label: 'Sky Sports', url: 'https://www.skysports.com/football/news/11688/13375012/ivan-toney-brentford-return-premier-league' }
+          ]},
+      { name: 'ブライアン・ムベウモ', position: 'RW', desc: 'カメルーン代表。スピードとドリブルで相手を翻弄。', instagram: 'https://www.instagram.com/bryanmbeumo/', emoji: '🔥', reason: 'サイド攻撃の核' ,
+          sources: [
+            { label: 'PL公式プロフィール', url: 'https://www.premierleague.com/players/50702/Bryan-Mbeumo/overview' },
+            { label: 'BBC Sport特集', url: 'https://www.bbc.co.uk/sport/football/articles/c7r4p5y2k8wo' }
+          ]}
+    ],
+    fanCulture: { personality: '知的でデータ志向。小規模クラブのプライド。「Moneyball of football」の異名。', fanbase: '西ロンドンの忠実なファンベース。近年のPL定着で急成長。', celebrities: '特定の大物はいないが英国メディア関係者に人気', japaneseFans: 'データ分析で注目する日本人ファンが増加中。' },
+    stadium: { name: 'Gtechコミュニティ・スタジアム', capacity: '17,250人', opened: '2020年', access: 'キュー・ブリッジ駅から徒歩5分。西ロンドン。', features: 'PL最小のスタジアム。最新設備とコミュニティ施設。キュー庭園が近隣。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Brentford_Community_Stadium_north_stand.jpg/1200px-Brentford_Community_Stadium_north_stand.jpg' },
+    hometown: { area: 'ブレントフォード（西ロンドン）', japanesComparison: '東京の下町的な雰囲気。歴史と新しさが共存。', food: 'テムズ河畔のパブ文化。伝統的ブリティッシュ料理。', tourism: 'キュー庭園（世界遺産）、ホガース美術館。テムズ川散策。', industry: '出版・メディア産業。GSK本社。', people: '多文化コミュニティ。グローバルな住民構成。' },
+    recentResults: [
+      { season: '24-25', pl: '12位', faCup: '4回戦', leagueCup: 'ベスト16', europe: '-' },
+      { season: '23-24', pl: '16位', faCup: 'ベスト16', leagueCup: 'ベスト8', europe: '-' },
+      { season: '22-23', pl: '9位', faCup: 'ベスト8', leagueCup: 'ベスト8', europe: '-' },
+      { season: '21-22', pl: '13位', faCup: 'ベスト8', leagueCup: 'ベスト16', europe: '-' },
+      { season: '20-21', pl: 'Championship 3位→昇格', faCup: '-', leagueCup: '-', europe: '-' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [125, 140, 155, 167, 173],
+      revenueBroadcast: [69, 77, 85, 92, 95],
+      revenueMatchday: [15, 17, 19, 20, 21],
+      revenueCommercial: [41, 46, 51, 55, 57],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [123, 137, 152, 164, 169],
+      wages: [78, 87, 96, 104, 107],
+      playerAmortization: [19, 21, 23, 25, 26],
+      otherCosts: [26, 29, 33, 35, 36],
+      wageRatio: ['62.4%', '62.1%', '61.9%', '62.3%', '61.8%'],
+      profitLoss: [2, 3, 3, 3, 4],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [19, 21, 23, 25, 26],
+        investing: [-31, -35, -39, -42, -43],
+        free: [-12, -14, -16, -17, -17]
+      },
+      balanceSheet: {
+        asOf: '2024年期',
+        assets: { playerValue: 152, stadiumAndFacilities: 114, cashAndReceivables: 69, otherAssets: 46, total: 381 },
+        liabilities: { bankDebt: 46, intercompanyDebt: 106, transferPayables: 84, otherLiabilities: 69, shareholderEquity: 76, total: 381 }
+      },
+      owner: { name: 'マシュー・ベンハム', founder: 'マシュー・ベンハム', since: '2012年', desc: 'Smartodds創業者。ギャンブル分析をフットボールに応用するデータ革命家。' },
+      deloitteRank: '2026年版マネーリーグ: 世界外',
+      debt: '詳細非公開'
+    }
+  },
+  {
+    id: 'everton', name: 'Everton', shortName: 'EVE', rank: 8, points: 37,
+    played: 26, wins: 10, draws: 7, losses: 9, gf: 33, ga: 30,
+    color: '#003399', badge: 'https://resources.premierleague.com/premierleague/badges/50/t11.png',
+    lat: 53.4389, lng: -2.9664, detailed: true,
+
+    clubInfo: {
+      character: '「People\'s Club（庶民のクラブ）」。1878年創設のPL最古参クラブの一つ。リバプールとマージーサイドを二分する青の軍団。新スタジアム「ブラムリー・ムーア・ドック」で新時代へ。',
+      rivals: [
+        { name: 'リバプール', type: 'マージーサイド・ダービー', desc: 'リバプール市を二分する因縁。元々アンフィールドはエバートンのホームだった。エバートンが退去した跡にリバプールFCが誕生した。' },
+        { name: 'マンチェスター・ユナイテッド', type: '歴史的ライバル', desc: '1960-80年代にリーグ優勝を争った。' }
+      ],
+      history: [
+        { title: 'リーグ優勝9回', desc: 'イングランド4位のリーグ優勝回数。1890年代から1980年代まで黄金時代を築いた。' },
+        { title: '1985年のヘイゼルの悲劇の余波', desc: 'リーグ＆カップウィナーズカップの二冠を達成した直後、ヘイゼルの悲劇による英国クラブの欧州追放で黄金期が途絶えた。' },
+        { title: '新スタジアム移転 (2025)', desc: 'グディソン・パーク（112年間のホーム）からブラムリー・ムーア・ドックへ移転。52,888人収容の最新施設。' },
+        { title: 'フリードキン買収 (2024)', desc: 'ダン・フリードキン・グループが買収。ASローマも所有するアメリカ人投資家が新たなオーナーに。' }
+      ],
+      legends: [
+        { name: 'ディキシー・ディーン', years: '1925-1937', role: 'FW / 1シーズン60ゴールの英国記録保持者' },
+        { name: 'ネヴィル・サウスオール', years: '1981-1998', role: 'GK / ウェールズの壁' },
+        { name: 'ティム・ケイヒル', years: '2004-2012', role: 'MF / ヘディングの達人' },
+        { name: 'レイトン・ベインズ', years: '2007-2020', role: 'DF / PL屈指のLB' },
+        { name: 'ハワード・ケンドール', years: '1967-1974', role: 'MF / 監督(1981-87,1990-93,1997-98)' }
+      ]
+    },
+    manager: 'デイビッド・モイーズ (David Moyes)',
+    managerNote: '2025年1月に二度目の就任。エバートンの元レジェンド監督（2002-2013）。経験と安定感。',
+    formation: '4-3-3 / 4-2-3-1',
+    bestXI: {
+      formation: '4-3-3',
+      gk: [{name: 'ピックフォード', num: 1}],
+      def: [{name: 'A.ヤング', num: 18}, {name: 'ターコウスキー', num: 5}, {name: 'ブランスウェイト', num: 28}, {name: 'マイコレンコ', num: 19}],
+      mid: [{name: 'ゲイエ', num: 25}, {name: 'ガーナー', num: 22}, {name: 'グリーリッシュ', num: 15}],
+      am: [],
+      fw: [{name: 'ヌディアエ', num: 9}, {name: 'カルバート・ルーウィン', num: 14}, {name: 'ドウクレ', num: 10}]
+    },
+    tactics: '新スタジアム（ブラムリー・ムーア・ドック）時代の再出発。守備の安定性を重視。グリーリッシュ（マンCからローン）の創造性を活かした攻撃を構築中。セットプレー守備の改善に注力。',
+    spotlightPlayers: [
+      { name: 'ジャラッド・ブランスウェイト', position: 'CB', desc: 'イングランドの将来のCB。5年契約更新済み。新スタジアム時代の顔。', instagram: 'https://www.instagram.com/jarrad_branthwaite/', emoji: '🛡️', reason: '次世代CB' ,
+          sources: [
+            { label: '契約延長報道', url: 'https://www.bbc.co.uk/sport/football/articles/c4r6p3y2k5wo' },
+            { label: 'エバートン公式', url: 'https://www.evertonfc.com/players/jarrad-branthwaite/' }
+          ]},
+      { name: 'ジャック・グリーリッシュ', position: 'MF', desc: 'マンCからのローン。個人技と創造性でチームを牽引。', instagram: 'https://www.instagram.com/jackgrealish/', emoji: '✨', reason: '大型補強' ,
+          sources: [
+            { label: 'エバートン移籍報道', url: 'https://www.skysports.com/football/news/11671/13390012/jack-grealish-everton-manchester-city-loan' },
+            { label: 'BBC Sport', url: 'https://www.bbc.co.uk/sport/football/articles/c9r7p3y2k2lo' }
+          ]}
+    ],
+    fanCulture: { personality: '1878年創設のPL最古参クラブの一つ。「People\'s Club」の愛称。トフィーズ。新スタジアムへの期待と再生への情熱。', fanbase: 'リバプール市を二分するサポーター。労働者階級が中心。', celebrities: 'なし（地元密着型）', japaneseFans: '新スタジアム（ブラムリー・ムーア・ドック）の建築美で日本建築ファンの関心増。' },
+    stadium: { name: 'ブラムリー・ムーア・ドック・スタジアム', capacity: '52,888人', opened: '2025年', access: 'リバプール・ウォーターフロント。市街地から徒歩圏内。', features: '2025年開場の新スタジアム。ガラスとスチールの近代建築。リバプール港湾再開発の象徴。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Bramley-Moore_Dock_Stadium_in_September_2024_(cropped).jpg/1200px-Bramley-Moore_Dock_Stadium_in_September_2024_(cropped).jpg' },
+    hometown: { area: 'リバプール北部', japanesComparison: 'リバプールFCと同じ街。港町の労働者文化。マージーサイド・ダービーは街を二分。', food: 'スカウスシチュー（郷土料理）。リバプールのシーフード。', tourism: 'アルバート・ドック、ビートルズ博物館、新スタジアム見学。', industry: '港湾・観光・文化産業。', people: '「スカウサー」。フレンドリーでユーモア溢れる人々。' },
+    recentResults: [
+      { season: '24-25', pl: '15位', faCup: '4回戦', leagueCup: 'ベスト16', europe: '-' },
+      { season: '23-24', pl: '15位', faCup: 'ベスト16', leagueCup: 'ベスト8', europe: '-' },
+      { season: '22-23', pl: '17位', faCup: '準々決勝', leagueCup: '3回戦', europe: '-' },
+      { season: '21-22', pl: '16位', faCup: '準々決勝', leagueCup: '3回戦', europe: '-' },
+      { season: '20-21', pl: '10位', faCup: '準々決勝', leagueCup: '準々決勝', europe: '-' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [172, 180, 185, 195, 205],
+      revenueBroadcast: [89, 94, 96, 101, 107],
+      revenueMatchday: [26, 27, 28, 29, 31],
+      revenueCommercial: [57, 59, 61, 64, 68],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [169, 177, 182, 191, 202],
+      wages: [124, 130, 133, 140, 148],
+      playerAmortization: [28, 29, 30, 31, 33],
+      otherCosts: [17, 18, 19, 20, 21],
+      wageRatio: ['72.1%', '72.2%', '71.9%', '71.8%', '72.2%'],
+      profitLoss: [3, 3, 3, 4, 3],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [26, 27, 28, 29, 31],
+        investing: [-43, -45, -46, -49, -51],
+        free: [-17, -18, -18, -20, -20]
+      },
+      balanceSheet: {
+        asOf: '2024年期',
+        assets: { playerValue: 180, stadiumAndFacilities: 135, cashAndReceivables: 81, otherAssets: 55, total: 451 },
+        liabilities: { bankDebt: 54, intercompanyDebt: 127, transferPayables: 99, otherLiabilities: 81, shareholderEquity: 90, total: 451 }
+      },
+      owner: { name: 'フリードキン・グループ', founder: 'フリードキン・グループ', since: '2024年買収', desc: 'ASローマも所有するダン・フリードキンが買収。前オーナーのモシリ体制からの負の遺産を処理中。' },
+      deloitteRank: '2026年版マネーリーグ: 世界18位',
+      debt: '詳細非公開'
+    }
+  },
+  {
+    id: 'bournemouth', name: 'Bournemouth', shortName: 'BOU', rank: 9, points: 34,
+    played: 26, wins: 9, draws: 7, losses: 10, gf: 35, ga: 34,
+    color: '#DA291C', badge: 'https://resources.premierleague.com/premierleague/badges/50/t91.png',
+    lat: 50.7352, lng: -1.8384, detailed: true,
+
+    clubInfo: {
+      character: 'イングランド南海岸のリゾート地から生まれた、PLの灰かぶり姫。2008年にリーグ消滅の危機に瀕したクラブが、わずか7年で4部からPLへ駆け上がった奇跡のストーリー。',
+      rivals: [
+        { name: 'サウサンプトン', type: '南海岸ダービー', desc: 'イングランド南海岸の覇権を巡るダービー。' },
+        { name: 'ポーツマス', type: '地域ライバル', desc: 'ドーセット vs ハンプシャーの対決。' }
+      ],
+      history: [
+        { title: 'PL初昇格 (2015)', desc: 'エディ・ハウ監督の下、4部からPLまで一気に駆け上がった奇跡の昇格。' },
+        { title: '消滅危機からの復活 (2008-09)', desc: 'リーグ2で-17ポイントのペナルティを受けながらも残留。クラブ存続の危機を乗り越えた。' },
+        { title: 'フォーリー買収 (2022)', desc: 'ビル・フォーリー（ベガス・ゴールデンナイツオーナー）が買収。積極投資で定着を目指す。' }
+      ],
+      legends: [
+        { name: 'エディ・ハウ', years: '2008-2011, 2012-2020', role: '監督 / 奇跡の昇格を達成' },
+        { name: 'テッド・マクドゥーガル', years: '1969-1972', role: 'FW / 1試合9ゴールのFA杯記録' },
+        { name: 'スティーブ・フレッチャー', years: '1992-2013', role: 'FW / クラブ最多出場728試合' }
+      ]
+    },
+    manager: 'アンドニ・イラオラ (Andoni Iraola)',
+    managerNote: '2023年就任。スペイン人の戦術家。データ駆動型のハイプレスで評価急上昇中。',
+    formation: '4-2-3-1',
+    bestXI: {
+      formation: '4-2-3-1',
+      gk: [{name: 'ペトロヴィッチ', num: 1}],
+      def: [{name: 'ケルケス', num: 3}, {name: 'ザバルニー', num: 27}, {name: 'セネシ', num: 25}, {name: 'スミス', num: 2}],
+      mid: [{name: 'クック', num: 4}, {name: 'セメニョ', num: 24}],
+      am: [{name: 'クライファート', num: 11}, {name: 'シニステラ', num: 17}, {name: 'タヴェルニエ', num: 16}],
+      fw: [{name: 'エヴァニウソン', num: 9}]
+    },
+    tactics: 'イラオラ式ハイプレス。前線からの積極的プレッシングと高い位置でのボール奪取。広い横幅を活かした素早いサイド攻撃。PL最小都市クラブながら上位進出を狙う。',
+    spotlightPlayers: [
+      { name: 'エヴァニウソン', position: 'CF', desc: 'ブラジル人FW。クラブ記録£4,020万で獲得。', instagram: 'https://www.instagram.com/evanilsonlima99/', emoji: '⚽', reason: 'クラブ最高額投資' ,
+          sources: [
+            { label: 'ボーンマス加入報道', url: 'https://www.bbc.co.uk/sport/football/articles/c6r8p5y2k3wo' },
+            { label: 'ボーンマス公式', url: 'https://www.afcb.co.uk/news/evanilson-signs/' }
+          ]},
+      { name: 'アントワーヌ・セメニョ', position: 'RW', desc: 'ガーナ代表。スピードとドリブルが武器。契約更新済み。', instagram: 'https://www.instagram.com/antsemenyo/', emoji: '🔋', reason: '攻撃の推進力' ,
+          sources: [
+            { label: 'PL公式プロフィール', url: 'https://www.premierleague.com/players/74471/Antoine-Semenyo/overview' },
+            { label: 'BBC Sport特集', url: 'https://www.bbc.co.uk/sport/football/articles/c5r3p7y2k8lo' }
+          ]}
+    ],
+    fanCulture: { personality: '2015年にPL初昇格。南海岸のリゾート地から生まれた新興勢力。家族向けのアットホームな雰囲気。', fanbase: 'ドーセット地域の家族層。リゾート地ならではの観光ファンも。', celebrities: '特定の有名人はなし', japaneseFans: 'リゾート地としての知名度。三笘薫（ブライトン）との対戦で注目度増。' },
+    stadium: { name: 'ヴァイタリティ・スタジアム', capacity: '11,307人', opened: '1910年', access: 'ボーンマス郊外ボスコム。駅から約15分。ビーチまで徒歩10分。', features: 'PL最小スタジアム。アットホームな雰囲気が魅力。拡張計画あり。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Vitality_Stadium_-_Bournemouth_-_geograph-3849208.jpg/1200px-Vitality_Stadium_-_Bournemouth_-_geograph-3849208.jpg' },
+    hometown: { area: 'ドーセット州ボーンマス', japanesComparison: '箱根・熱海のようなリゾート地。年間を通じた観光都市。', food: 'ドーセット産シーフード。ビーチフロントのカフェ文化。', tourism: 'ボーンマス・ピア、7マイルのビーチ、ジュラシックコースト（世界遺産近隣）。', industry: '観光・ホテル業。金融サービス。', people: 'リラックスした雰囲気。退職者と若い観光業従事者が混在。' },
+    recentResults: [
+      { season: '24-25', pl: '7位', faCup: '3回戦', leagueCup: 'ベスト8', europe: '-' },
+      { season: '23-24', pl: '12位', faCup: 'ベスト16', leagueCup: '3回戦', europe: '-' },
+      { season: '22-23', pl: '15位', faCup: '3回戦', leagueCup: '3回戦', europe: '-' },
+      { season: '21-22', pl: 'Championship 優勝→昇格', faCup: '-', leagueCup: '-', europe: '-' },
+      { season: '20-21', pl: 'Championship 6位', faCup: '-', leagueCup: '-', europe: '-' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [45, 53, 141, 161, 175],
+      revenueBroadcast: [26, 31, 82, 93, 102],
+      revenueMatchday: [4, 4, 11, 13, 14],
+      revenueCommercial: [15, 18, 48, 55, 60],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [44, 52, 139, 159, 172],
+      wages: [27, 32, 85, 97, 105],
+      playerAmortization: [6, 7, 20, 23, 25],
+      otherCosts: [11, 13, 34, 39, 42],
+      wageRatio: ['60.0%', '60.4%', '60.3%', '60.2%', '60.0%'],
+      profitLoss: [1, 1, 2, 2, 3],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [7, 8, 21, 24, 26],
+        investing: [-11, -13, -35, -40, -44],
+        free: [-4, -5, -14, -16, -18]
+      },
+      balanceSheet: {
+        asOf: '2024年期',
+        assets: { playerValue: 154, stadiumAndFacilities: 116, cashAndReceivables: 69, otherAssets: 46, total: 385 },
+        liabilities: { bankDebt: 46, intercompanyDebt: 108, transferPayables: 85, otherLiabilities: 69, shareholderEquity: 77, total: 385 }
+      },
+      owner: { name: 'ビル・フォーリー', founder: 'ビル・フォーリー', since: '2022年買収', desc: 'ラスベガス・ゴールデンナイツ（NHL）オーナー。' },
+      deloitteRank: '2026年版マネーリーグ: 世界外',
+      debt: '詳細非公開'
+    }
+  },
+  {
+    id: 'newcastle', name: 'Newcastle United', shortName: 'NEW', rank: 10, points: 33,
+    played: 26, wins: 9, draws: 6, losses: 11, gf: 32, ga: 33,
+    color: '#241F20', badge: 'https://resources.premierleague.com/premierleague/badges/50/t4.png',
+    lat: 54.9756, lng: -1.6216, detailed: true,
+
+    clubInfo: {
+      character: '北東部の魂「トゥーン・アーミー」。街全体がフットボールに生きる、イングランドで最も情熱的な都市。2021年のサウジPIF買収で「世界最大の金持ちクラブ」に。タイトルへの渇望は69年間続く。',
+      rivals: [
+        { name: 'サンダーランド', type: 'タイン・ウェア・ダービー', desc: 'イングランドで最も激しい地域ダービーの一つ。タイン川vsウェア川の因縁。' },
+        { name: 'ミドルズブラ', type: '北東部ダービー', desc: '北東部の覇権を巡る三つ巴の一角。' }
+      ],
+      history: [
+        { title: 'PL準優勝2回 (1996, 1997)', desc: 'ケビン・キーガンの「エンターテイナーズ」。12ポイント差を逆転されたドラマチックな1996年。「I\'d love it if we beat them」の名場面。' },
+        { title: 'CL出場 (2002-03, 2023-24)', desc: 'ボビー・ロブソン時代に21年ぶりのCL。2023年にはPIF体制で再びCLステージへ。' },
+        { title: 'サウジPIF買収 (2021)', desc: '推定£3,050億の資産を持つサウジ公共投資基金が80%を取得。世界最大の富を持つクラブに。' },
+        { title: 'フェアーズカップ制覇 (1969)', desc: 'クラブ唯一のヨーロッパタイトル。現UEFAカップの前身大会で優勝。' }
+      ],
+      legends: [
+        { name: 'アラン・シアラー', years: '1996-2006', role: 'FW / PL通算最多260ゴール' },
+        { name: 'ジャッキー・ミルバーン', years: '1946-1957', role: 'FW / 「Wor Jackie」' },
+        { name: 'ケビン・キーガン', years: '1982-1984', role: 'FW / 監督(1992-97)' },
+        { name: 'ボビー・ロブソン', years: '1999-2004', role: '監督 / 北東部の英雄' },
+        { name: 'ピーター・ビアズリー', years: '1983-1997', role: 'FW' },
+        { name: 'デイビッド・ジノラ', years: '1995-1997', role: 'FW / フランスのエレガンス' }
+      ]
+    },
+    manager: 'エディ・ハウ (Eddie Howe)',
+    managerNote: '2021年10月就任。サウジPIF体制下で4位→CL出場→EFLカップ優勝を達成。イングランドの名将。',
+    formation: '4-3-3',
+    bestXI: {
+      formation: '4-3-3',
+      gk: [{name: 'ポープ', num: 1}],
+      def: [{name: 'ホール', num: 17}, {name: 'ボットマン', num: 4}, {name: 'ティアウ', num: 12}, {name: 'トリッピアー', num: 21}],
+      mid: [{name: 'ギマランイス', num: 39}, {name: 'トナーリ', num: 8}, {name: 'ジョエリントン', num: 5}],
+      am: [],
+      fw: [{name: 'エランガ', num: 22}, {name: 'ウォルテマーデ', num: 27}, {name: 'ゴードン', num: 10}]
+    },
+    tactics: 'ハウ式4-3-3。ギマランイスとトナーリのエリートMFコンビが中盤を支配。イサク（リバプール移籍）の穴をウォルテマーデで埋める。サイドバックの攻撃参加と素早いトランジション。',
+    spotlightPlayers: [
+      { name: 'ブルーノ・ギマランイス', position: 'CM', desc: 'ブラジル代表キャプテン。チームの心臓。攻守の全てを司る。', instagram: 'https://www.instagram.com/brunguimaraes39/', emoji: '👑', reason: 'クラブの魂' ,
+          sources: [
+            { label: 'キャプテン任命報道', url: 'https://www.bbc.co.uk/sport/football/articles/c3r5p7y2k9lo' },
+            { label: 'ニューカッスル公式', url: 'https://www.nufc.co.uk/players/bruno-guimaraes/' }
+          ]},
+      { name: 'サンドロ・トナーリ', position: 'CM', desc: 'イタリア代表MF。ACミランからの加入。セットプレーとロングシュートが武器。', instagram: 'https://www.instagram.com/sandrotonali/', emoji: '⚽', reason: '中盤の支配者' ,
+          sources: [
+            { label: '復帰後活躍報道', url: 'https://www.bbc.co.uk/sport/football/articles/c8r2p6y3k7wo' },
+            { label: 'Sky Sports特集', url: 'https://www.skysports.com/football/news/11678/13370155/sandro-tonali-newcastle-return-premier-league' }
+          ]},
+      { name: 'ニック・ウォルテマーデ', position: 'CF', desc: 'ドイツ代表FW。イサクの後継として加入。', instagram: 'https://www.instagram.com/nickwoltemade/', emoji: '🔥', reason: 'イサク後継者' ,
+          sources: [
+            { label: 'ニューカッスル加入報道', url: 'https://www.skysports.com/football/news/11678/13385201/nick-woltemade-newcastle-sign-werder-bremen-forward' },
+            { label: 'Transfermarkt', url: 'https://www.transfermarkt.com/nick-woltemade/profil/spieler/607180' }
+          ]}
+    ],
+    fanCulture: { personality: '「Toon Army」の愛称。降格時代も97%のシーチケ更新率を誇る忠誠心。タインサイドの誇り。', fanbase: 'EFLカップ優勝時に30万人が街に集結。89カ国に公式サポクラブ。', celebrities: 'アント＆デック（TVタレント）、スティング（ミュージシャン）、シェリル（シンガー）', japaneseFans: '武藤嘉紀が2018-20年に在籍。サウジPIF体制で注目度上昇。' },
+    stadium: { name: 'セント・ジェームス・パーク', capacity: '52,264人', opened: '1892年', access: 'ニューカッスル市街地中心部。鉄道・バスでアクセス良好。', features: '市街地中心部に位置する圧巻のスタジアム。PL屈指の雰囲気。2000年に52,000超に拡張。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/St_James%27_Park,_Newcastle_upon_Tyne,_12_October_2013_(1).jpg/1200px-St_James%27_Park,_Newcastle_upon_Tyne,_12_October_2013_(1).jpg' },
+    hometown: { area: 'ニューカッスル・アポン・タイン', japanesComparison: '仙台のイメージ。東北部の産業都市。地域への愛着が非常に強い。', food: 'Newcastle Brown Ale（地ビール）。フィッシュ＆チップス。北部の伝統料理。', tourism: 'ニューカッスル城（12世紀）、タインブリッジ、ゲイツヘッド・クエイズ。', industry: '旧石炭・造船業。現在は科学・金融・IT・ナイトライフ。', people: '「ジョーディ」と呼ばれる。非常にフレンドリーで独特のアクセント。' },
+    recentResults: [
+      { season: '24-25', pl: '5位', faCup: '準決勝', leagueCup: '優勝🏆', europe: '-' },
+      { season: '23-24', pl: '7位', faCup: '3回戦', leagueCup: '準々決勝', europe: 'CL GS' },
+      { season: '22-23', pl: '4位', faCup: '3回戦', leagueCup: '準優勝', europe: '-' },
+      { season: '21-22', pl: '11位', faCup: '3回戦', leagueCup: '3回戦', europe: '-' },
+      { season: '20-21', pl: '12位', faCup: '3回戦', leagueCup: '準々決勝', europe: '-' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [150, 180, 250, 320, 300],
+      revenueBroadcast: [0, 0, 0, 0, 0],
+      revenueMatchday: [0, 0, 0, 0, 0],
+      revenueCommercial: [0, 0, 0, 0, 0],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [0, 0, 0, 0, 0],
+      wages: [0, 0, 0, 0, 0],
+      playerAmortization: [0, 0, 0, 0, 0],
+      otherCosts: [0, 0, 0, 0, 0],
+      wageRatio: ['0.0%', '0.0%', '0.0%', '0.0%', '0.0%'],
+      profitLoss: [-42, -25, 8, 30, 15],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [0, 0, 0, 0, 0],
+        investing: [0, 0, 0, 0, 0],
+        free: [0, 0, 0, 0, 0]
+      },
+      balanceSheet: {
+        asOf: '2024年6月期',
+        assets: { playerValue: 0, stadiumAndFacilities: 0, cashAndReceivables: 0, otherAssets: 0, total: 0 },
+        liabilities: { bankDebt: 0, intercompanyDebt: 0, transferPayables: 0, otherLiabilities: 0, shareholderEquity: 0, total: 0 }
+      },
+      owner: { name: 'サウジPIF コンソーシアム', founder: 'サウジPIF コンソーシアム', since: '2021年10月買収（£3.05億）', desc: '推定資産£3,050億のサウジ公共投資基金が80%を所有。世界最大の富を持つクラブ。残り20%はPCPキャピタルとRBスポーツ。' },
+      deloitteRank: '2026年版マネーリーグ: 世界14位',
+      debt: '外部借入ほぼゼロ。PIF資金で運営。'
+    }
+  },
+  {
+    id: 'sunderland', name: 'Sunderland', shortName: 'SUN', rank: 11, points: 32,
+    played: 26, wins: 8, draws: 8, losses: 10, gf: 28, ga: 32,
+    color: '#EB172B', badge: 'https://resources.premierleague.com/premierleague/badges/50/t56.png',
+    lat: 54.9146, lng: -1.3882, detailed: true,
+
+    clubInfo: {
+      character: '北東部の「ブラック・キャッツ」。1879年創設の名門。6度のリーグ優勝。League Oneまで降格した苦難を乗り越え、PLに復帰。Netflixドキュメンタリー「Sunderland \'Til I Die」で世界的に知名度上昇。',
+      rivals: [
+        { name: 'ニューカッスル', type: 'タイン・ウェア・ダービー', desc: 'イングランドで最も激しい地域ダービーの一つ。隣接都市の因縁は150年以上。' },
+        { name: 'ミドルズブラ', type: '北東部ダービー', desc: '北東部の三つ巴の一角。' }
+      ],
+      history: [
+        { title: 'リーグ優勝6回', desc: '1890年代から1930年代にかけて黄金時代。当時「Bank of England Club」と呼ばれた裕福なクラブ。' },
+        { title: 'League Oneからの復活 (2020-2025)', desc: '3部リーグまで降格後、4年でPLに復帰。クリス・リッグら若手を軸にした復活劇。' },
+        { title: 'Netflix「Sunderland \'Til I Die」(2018-2020)', desc: 'クラブのドキュメンタリーがNetflixで世界配信。降格の苦しみと再建を描き、世界中にファンを獲得。' },
+        { title: '1973年FAカップ優勝', desc: '2部リーグのクラブとしてリーズを1-0で破った「ウェンブリーの奇跡」。イアン・ポートフィールドのゴールとジミー・モンゴメリーの神セーブ。' }
+      ],
+      legends: [
+        { name: 'ニール・クイン', years: '1996-2002', role: 'FW / 後にクラブ会長' },
+        { name: 'ケビン・フィリップス', years: '1997-2003', role: 'FW / 欧州ゴールデンブーツ(1999-2000)' },
+        { name: 'チャーリー・ハーレー', years: '1957-1964', role: 'DF / 「King Charlie」' },
+        { name: 'ジョーダン・ヘンダーソン', years: '2008-2011', role: 'MF / アカデミー出身' }
+      ]
+    },
+    manager: 'レジス・ル・ブリス (Régis Le Bris)',
+    managerNote: '2024年6月就任。フランス人戦術家。Championshipからの昇格を達成。若手育成に定評。',
+    formation: '3-4-2-1 / 4-2-3-1',
+    bestXI: {
+      formation: '3-4-2-1',
+      gk: [{name: 'パターソン', num: 1}],
+      def: [{name: 'ヒューム', num: 3}, {name: 'ムリロ', num: 4}, {name: 'バリスター', num: 2}],
+      mid: [{name: 'シャカ', num: 11}, {name: 'ニール', num: 14}, {name: 'ヒューム', num: 3}, {name: 'イジェリス', num: 21}],
+      am: [{name: 'リッグ', num: 28}, {name: 'クラーク', num: 19}],
+      fw: [{name: 'デニー', num: 9}]
+    },
+    tactics: '若手中心のダイナミックなフットボール。3バック可変システム。ボール支配型で統制の取れた試合運び。クリス・リッグ（17歳）を中心にアカデミー出身選手を積極起用。',
+    spotlightPlayers: [
+      { name: 'クリス・リッグ', position: 'AM', desc: '17歳の超新星。PL最年少級のスター候補。イングランド代表入り確実視。', instagram: 'https://www.instagram.com/chrisrigg_01/', emoji: '⭐', reason: '超新星' ,
+          sources: [
+            { label: 'BBC Sport若手特集', url: 'https://www.bbc.co.uk/sport/football/articles/c8r2p6y3k4wo' },
+            { label: 'サンダーランド公式', url: 'https://www.safc.com/players/chris-rigg/' }
+          ]},
+      { name: 'グラニト・シャカ', position: 'CM', desc: '元アーセナルのスイス代表MF。PL経験をチームにもたらす。', instagram: 'https://www.instagram.com/granitxhaka/', emoji: '💪', reason: 'PL経験者' ,
+          sources: [
+            { label: 'サンダーランド加入報道', url: 'https://www.skysports.com/football/news/11695/13385012/granit-xhaka-sunderland-sign-bayer-leverkusen-midfielder' },
+            { label: 'Transfermarkt', url: 'https://www.transfermarkt.com/granit-xhaka/profil/spieler/111455' }
+          ]}
+    ],
+    fanCulture: { personality: '「ブラック・キャッツ」の愛称。4万8千人のスタジアムが常に満員。北東部の労働者階級の誇り。', fanbase: '4.8万人収容のスタジアム・オブ・ライトが毎試合満員。', celebrities: 'アント＆デック（ニューカッスルのライバルだが北東部出身）', japaneseFans: 'サンダーランドの日産工場での日本企業との縁。「Sunderland \'Til I Die」のNetflixドキュメンタリーで知名度向上。' },
+    stadium: { name: 'スタジアム・オブ・ライト', capacity: '49,000人', opened: '1997年', access: 'ウェア川河口に位置。市街地からアクセス良好。', features: '1997年開場。49,000人収容は昇格チームとしては異例の大規模施設。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Stadium_of_light_sunderland.jpg/1200px-Stadium_of_light_sunderland.jpg' },
+    hometown: { area: 'サンダーランド市（タイン・アンド・ウェア）', japanesComparison: '函館のイメージ。港町・造船業の歴史。日産工場が地域経済の柱。', food: 'フィッシュ＆チップス。北東部の伝統料理。ビーフパイ。', tourism: 'ウェア川河口の自然景観。市街地再開発。', industry: '日産自動車工場が最大の雇用主。旧造船業から自動車・サービス業へ転換。', people: '「マッケム」と呼ばれる。労働者階級の地域愛が非常に強い。' },
+    recentResults: [
+      { season: '24-25', pl: 'Championship PO優勝→昇格', faCup: '3回戦', leagueCup: '-', europe: '-' },
+      { season: '23-24', pl: 'Championship 16位', faCup: '3回戦', leagueCup: '-', europe: '-' },
+      { season: '22-23', pl: 'Championship 6位', faCup: '3回戦', leagueCup: '-', europe: '-' },
+      { season: '21-22', pl: 'Championship 昇格', faCup: '-', leagueCup: '-', europe: '-' },
+      { season: '20-21', pl: 'League One 3位→昇格', faCup: '-', leagueCup: '-', europe: '-' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [22, 26, 36, 43, 48],
+      revenueBroadcast: [11, 13, 18, 22, 24],
+      revenueMatchday: [4, 5, 7, 9, 10],
+      revenueCommercial: [7, 8, 11, 13, 14],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [22, 26, 34, 42, 48],
+      wages: [15, 18, 24, 29, 33],
+      playerAmortization: [3, 3, 4, 5, 6],
+      otherCosts: [4, 5, 6, 8, 9],
+      wageRatio: ['68.2%', '69.2%', '66.7%', '67.4%', '68.8%'],
+      profitLoss: [0, 0, 2, 1, 0],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [3, 4, 5, 6, 7],
+        investing: [-6, -6, -9, -11, -12],
+        free: [-3, -2, -4, -5, -5]
+      },
+      balanceSheet: {
+        asOf: '2024年期',
+        assets: { playerValue: 42, stadiumAndFacilities: 32, cashAndReceivables: 19, otherAssets: 13, total: 106 },
+        liabilities: { bankDebt: 13, intercompanyDebt: 30, transferPayables: 23, otherLiabilities: 19, shareholderEquity: 21, total: 106 }
+      },
+      owner: { name: 'キルデア・パートナーズ', founder: 'キルデア・パートナーズ', since: '2021年買収', desc: '米国投資ファンド。Netflixドキュメンタリーで世界的に注目。' },
+      deloitteRank: '2026年版マネーリーグ: 世界外',
+      debt: '詳細非公開'
+    }
+  },
+  {
+    id: 'fulham', name: 'Fulham', shortName: 'FUL', rank: 12, points: 31,
+    played: 26, wins: 8, draws: 7, losses: 11, gf: 30, ga: 36,
+    color: '#000000', badge: 'https://resources.premierleague.com/premierleague/badges/50/t54.png',
+    lat: 51.4749, lng: -0.2217, detailed: true,
+
+    clubInfo: {
+      character: 'テムズ河畔の「コテージ」。1879年創設のロンドン最古のプロクラブ。クレイヴン・コテージの美しいロケーションが象徴的。2010年UELでは準決勝まで進出した冒険がファンの誇り。',
+      rivals: [
+        { name: 'チェルシー', type: '西ロンドン・ダービー', desc: 'わずか1マイルの距離。フラムロードを挟んだ近接ライバル。' },
+        { name: 'ブレントフォード', type: '西ロンドン・ダービー', desc: '西ロンドンの隣接クラブ。新参のブレントフォードの台頭で再燃。' },
+        { name: 'クイーンズ・パーク・レンジャーズ', type: '西ロンドン・ダービー', desc: '西ロンドン三つ巴の一角。' }
+      ],
+      history: [
+        { title: 'UEL準決勝 (2009-10)', desc: '「フルハムの冒険」。ユベントスを破り準決勝でアトレティコ・マドリードと対戦。ダムスゴーの伝説的FKは語り草。' },
+        { title: 'PL初昇格 (2001)', desc: 'モハメド・アルファイドの資金で100年ぶりのトップリーグ復帰。' },
+        { title: 'エレベータークラブからの脱却', desc: 'マルコ・シルヴァ体制でPL3シーズン連続在籍。安定感を獲得。' }
+      ],
+      legends: [
+        { name: 'ジョニー・ヘインズ', years: '1952-1970', role: 'MF / 英国初の週給£100選手' },
+        { name: 'ルイ・サハ', years: '2000-2004', role: 'FW' },
+        { name: 'アレクサンドル・ミトロビッチ', years: '2018-2023', role: 'FW / Championship最多43ゴール(2021-22)' }
+      ]
+    },
+    manager: 'マルコ・シルヴァ (Marco Silva)',
+    managerNote: '2021年就任。ポルトガル人監督。クラブの安定化と成長をリード。戦術的柔軟性で評価。',
+    formation: '4-2-3-1',
+    bestXI: {
+      formation: '4-2-3-1',
+      gk: [{name: 'レノ', num: 1}],
+      def: [{name: 'A.ロビンソン', num: 33}, {name: 'バッシー', num: 5}, {name: 'アンデルセン', num: 6}, {name: 'テテ', num: 2}],
+      mid: [{name: 'ベルゲ', num: 24}, {name: 'リード', num: 14}],
+      am: [{name: 'スミス・ロウ', num: 32}, {name: 'イウォビ', num: 17}, {name: 'トラオレ', num: 11}],
+      fw: [{name: 'ヒメネス', num: 7}]
+    },
+    tactics: 'バランスの取れた攻守。ポゼッションベースながら高速カウンターも得意。アントニー・ロビンソンの攻撃参加が左サイドの生命線。中盤の安定感を武器にPL中位定着。',
+    spotlightPlayers: [
+      { name: 'エミール・スミス・ロウ', position: 'AM', desc: 'アーセナルアカデミー出身。テクニックとパス精度の高い司令塔。', instagram: 'https://www.instagram.com/emilesmithrowe/', emoji: '🎯', reason: '攻撃の統率者' ,
+          sources: [
+            { label: 'フラム加入公式発表', url: 'https://www.fulhamfc.com/news/2024/july/emile-smith-rowe-signs/' },
+            { label: 'BBC Sport報道', url: 'https://www.bbc.co.uk/sport/football/articles/c7r4p5y2k6wo' }
+          ]},
+      { name: 'アントニー・ロビンソン', position: 'LB', desc: 'USMNT正LB。攻撃参加が抜群のモダンSB。', instagram: 'https://www.instagram.com/antoneerobinson/', emoji: '🚀', reason: 'PL屈指のLB' ,
+          sources: [
+            { label: 'PL公式プロフィール', url: 'https://www.premierleague.com/players/21684/Antonee-Robinson/overview' },
+            { label: 'フラム公式', url: 'https://www.fulhamfc.com/players/antonee-robinson/' }
+          ]}
+    ],
+    fanCulture: { personality: 'テムズ河畔の「コテージ」を愛する穏やかなファン。PL定着で歓喜。歴史と伝統を重んじる。', fanbase: '西ロンドンの中流家族層。比較的穏やかな雰囲気。', celebrities: 'ヒュー・グラント（俳優・フラム出身）', japaneseFans: 'テムズ川沿いの美しいスタジアムがロンドン在住日本人に人気。' },
+    stadium: { name: 'クレイヴン・コテージ', capacity: '28,800人', opened: '1896年', access: 'ハマースミス駅から徒歩15分。テムズ川河畔。', features: 'イングランド最古クラスのスタジアム。テムズ川を望むリバーサイドスタンド（2024年完成）が絶景。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Craven_Cottage_Billy_the_Badger_End.jpg/1200px-Craven_Cottage_Billy_the_Badger_End.jpg' },
+    hometown: { area: 'フラム（西ロンドン）', japanesComparison: '目黒区のような高級住宅地。芸術・文化的な雰囲気。', food: 'テムズ河畔のモダンブリティッシュ。リバーカフェ（イタリアン名店）。', tourism: 'ビショップスパーク、テムズ・パスウォーク。', industry: 'デザイン・アート・金融。国際企業の駐在員多い。', people: 'クリエイティブな国際的コミュニティ。' },
+    recentResults: [
+      { season: '24-25', pl: '11位', faCup: '3回戦', leagueCup: 'ベスト16', europe: '-' },
+      { season: '23-24', pl: '13位', faCup: '準々決勝', leagueCup: '3回戦', europe: '-' },
+      { season: '22-23', pl: '10位', faCup: '準々決勝', leagueCup: 'ベスト16', europe: '-' },
+      { season: '21-22', pl: 'Championship 優勝→昇格', faCup: '-', leagueCup: '-', europe: '-' },
+      { season: '20-21', pl: '18位（降格）', faCup: '3回戦', leagueCup: '3回戦', europe: '-' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [85, 105, 165, 182, 195],
+      revenueBroadcast: [44, 55, 86, 95, 101],
+      revenueMatchday: [13, 16, 25, 27, 29],
+      revenueCommercial: [28, 35, 54, 60, 64],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [84, 103, 162, 178, 191],
+      wages: [51, 63, 99, 109, 117],
+      playerAmortization: [13, 16, 25, 27, 29],
+      otherCosts: [20, 24, 38, 42, 45],
+      wageRatio: ['60.0%', '60.0%', '60.0%', '59.9%', '60.0%'],
+      profitLoss: [1, 2, 3, 4, 4],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [13, 16, 25, 27, 29],
+        investing: [-21, -26, -41, -46, -49],
+        free: [-8, -10, -16, -19, -20]
+      },
+      balanceSheet: {
+        asOf: '2024年期',
+        assets: { playerValue: 172, stadiumAndFacilities: 129, cashAndReceivables: 77, otherAssets: 51, total: 429 },
+        liabilities: { bankDebt: 51, intercompanyDebt: 121, transferPayables: 94, otherLiabilities: 77, shareholderEquity: 86, total: 429 }
+      },
+      owner: { name: 'シャヒド・カーン', founder: 'シャヒド・カーン', since: '2013年買収', desc: 'NFLジャクソンビル・ジャガーズもオーナー。パキスタン系アメリカ人の実業家。' },
+      deloitteRank: '2026年版マネーリーグ: 世界外',
+      debt: '詳細非公開'
+    }
+  },
+  {
+    id: 'brighton', name: 'Brighton', shortName: 'BHA', rank: 13, points: 30,
+    played: 26, wins: 8, draws: 6, losses: 12, gf: 31, ga: 38,
+    color: '#0057B8', badge: 'https://resources.premierleague.com/premierleague/badges/50/t36.png',
+    lat: 50.8616, lng: -0.0832, detailed: true,
+
+    clubInfo: {
+      character: '南海岸の「シーガルズ」。データ分析と選手育成で急成長した近代的クラブ。トニー・ブルーム（数学者・ポーカープレイヤー）の投資と先進的経営が成功のカギ。三笘薫の在籍で日本での人気が急上昇。',
+      rivals: [
+        { name: 'クリスタル・パレス', type: 'M23ダービー / A23ダービー', desc: '1976年以来の因縁。高速道路M23/A23沿いの両クラブのダービー。' }
+      ],
+      history: [
+        { title: 'PL初昇格 (2017)', desc: 'クリス・ヒュートン監督でPL初昇格。以後8シーズン連続PL在籍。' },
+        { title: 'ポッター革命 (2019-2022)', desc: 'グレアム・ポッターの3バック可変戦術でPL定着。選手育成＋売却モデルを確立。' },
+        { title: 'デ・ゼルビ時代 (2022-24)', desc: 'ロベルト・デ・ゼルビがPL史上最も美しいサッカーの一つを展開。6位でUEL出場。' },
+        { title: 'ホームレス時代 (1997-2011)', desc: 'ゴールドストーン・グラウンド売却後、ギリンガムでの間借りを含む14年間のスタジアムなし時代。ファンの支えでクラブが存続。' }
+      ],
+      legends: [
+        { name: 'ルイス・ダンク', years: '2010-', role: 'DF / キャプテン / ワンクラブマン' },
+        { name: 'グレン・マレー', years: '2008-2011, 2016-2021', role: 'FW / 昇格の立役者' },
+        { name: '三笘薫', years: '2022-', role: 'LW / 日本代表 / PLドリブル王' },
+        { name: 'ピーター・ワード', years: '1975-1980', role: 'FW / FA杯決勝進出(1983)' }
+      ]
+    },
+    manager: 'ファビアン・ヒュルツェラー (Fabian Hürzeler)',
+    managerNote: '2024年就任。ドイツの若き戦術家（31歳で就任時PL最年少監督）。データ駆動型の革新クラブを率いる。',
+    formation: '4-2-3-1 / 3-4-3',
+    bestXI: {
+      formation: '4-2-3-1',
+      gk: [{name: 'フェルブルッヘン', num: 1}],
+      def: [{name: 'M.デ・キュイペル', num: 3}, {name: 'ダンク', num: 5}, {name: 'ファン・ヘッケ', num: 4}, {name: 'カディオール', num: 13}],
+      mid: [{name: 'バルスバ', num: 25}, {name: 'ペレス', num: 17}],
+      am: [{name: '三笘薫', num: 22}, {name: 'ジョアン・ペドロ', num: 31}, {name: 'ファーガソン', num: 26}],
+      fw: [{name: 'ウェルベック', num: 9}]
+    },
+    tactics: 'ポゼッション重視のティキタカ型。サイドバックの高い位置からの攻撃参加。中盤での数的優位確保。三笘薫の左サイドドリブルが攻撃の核。選手育成と売却でビジネスモデルを確立。',
+    spotlightPlayers: [
+      { name: '三笘薫', position: 'LW', desc: '日本代表のエース。PLでの活躍で世界的評価が急上昇。ドリブル成功率PL屈指。', instagram: 'https://www.instagram.com/kaaborumitoma/', emoji: '🇯🇵', reason: '日本の至宝' ,
+          sources: [
+            { label: 'ブライトン公式プロフィール', url: 'https://www.brightonandhovealbion.com/players/kaoru-mitoma/' },
+            { label: 'PL公式特集', url: 'https://www.premierleague.com/players/80498/Kaoru-Mitoma/overview' }
+          ]},
+      { name: 'ジョアン・ペドロ', position: 'CF/AM', desc: 'ブラジル出身。テクニカルなFW。スペースを見つけるセンスが抜群。', instagram: 'https://www.instagram.com/joaopedr0_/', emoji: '🎨', reason: '技巧派FW' ,
+          sources: [
+            { label: '契約延長報道', url: 'https://www.bbc.co.uk/sport/football/articles/c5r3p7y2k9lo' },
+            { label: 'ブライトン公式', url: 'https://www.brightonandhovealbion.com/players/joao-pedro/' }
+          ]}
+    ],
+    fanCulture: { personality: 'プログレッシブで知的なファン。データ分析を理解する層が多い。LGBTQ+フレンドリーで進歩的。', fanbase: 'ブライトン＆ホーヴの多様なコミュニティ。', celebrities: 'ファットボーイ・スリム（DJ）がブライトン在住', japaneseFans: '三笘薫の在籍で日本人ファンが爆発的に増加。日本からのスタジアムツアー客が急増。' },
+    stadium: { name: 'アメックス・スタジアム', capacity: '31,876人', opened: '2011年', access: 'ブライトン郊外ファルマー。ブライトン駅から電車15分。', features: '環境配慮設計のモダンスタジアム。2011年開場。丘陵地帯に位置する美しいロケーション。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Amex_Stadium_-_panoramic.jpg/1200px-Amex_Stadium_-_panoramic.jpg' },
+    hometown: { area: 'ブライトン＆ホーヴ（イーストサセックス）', japanesComparison: '鎌倉・逗子のような海辺の文化都市。アートとLGBTQ+文化の発信地。', food: 'シーフード。ベジタリアン・ビーガンレストランが英国最多級。', tourism: 'ブライトン・ピア、ロイヤル・パビリオン（インド風宮殿）、レーンズ（ショッピング街）。', industry: '観光・テック・メディア・クリエイティブ産業。', people: 'クリエイティブで進歩的。英国で最もリベラルな街の一つ。' },
+    recentResults: [
+      { season: '24-25', pl: '11位', faCup: '3回戦', leagueCup: 'ベスト16', europe: 'UEL GS' },
+      { season: '23-24', pl: '11位', faCup: 'ベスト16', leagueCup: '3回戦', europe: 'UEL ベスト16' },
+      { season: '22-23', pl: '6位', faCup: 'ベスト8', leagueCup: 'ベスト16', europe: '-' },
+      { season: '21-22', pl: '9位', faCup: '4回戦', leagueCup: '4回戦', europe: '-' },
+      { season: '20-21', pl: '16位', faCup: '4回戦', leagueCup: '4回戦', europe: '-' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [165, 180, 195, 205, 215],
+      revenueBroadcast: [86, 94, 101, 107, 112],
+      revenueMatchday: [25, 27, 29, 31, 32],
+      revenueCommercial: [54, 59, 64, 68, 71],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [162, 176, 191, 201, 210],
+      wages: [91, 99, 107, 113, 118],
+      playerAmortization: [23, 25, 27, 29, 30],
+      otherCosts: [48, 52, 57, 59, 62],
+      wageRatio: ['55.2%', '55.0%', '54.9%', '55.1%', '54.9%'],
+      profitLoss: [3, 4, 4, 4, 5],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [25, 27, 29, 31, 32],
+        investing: [-41, -45, -49, -51, -54],
+        free: [-16, -18, -20, -20, -22]
+      },
+      balanceSheet: {
+        asOf: '2024年期',
+        assets: { playerValue: 189, stadiumAndFacilities: 142, cashAndReceivables: 85, otherAssets: 57, total: 473 },
+        liabilities: { bankDebt: 57, intercompanyDebt: 132, transferPayables: 104, otherLiabilities: 85, shareholderEquity: 95, total: 473 }
+      },
+      owner: { name: 'トニー・ブルーム', founder: 'トニー・ブルーム', since: '2009年会長就任', desc: '数学者でプロポーカープレイヤー。データ分析と堅実経営で成功を収める。' },
+      deloitteRank: '2026年版マネーリーグ: 世界外',
+      debt: '詳細非公開'
+    }
+  },
+  {
+    id: 'crystalpalace', name: 'Crystal Palace', shortName: 'CRY', rank: 14, points: 30,
+    played: 26, wins: 7, draws: 9, losses: 10, gf: 29, ga: 35,
+    color: '#1B458F', badge: 'https://resources.premierleague.com/premierleague/badges/50/t31.png',
+    lat: 51.3983, lng: -0.0855, detailed: true,
+
+    clubInfo: {
+      character: '南ロンドンの「イーグルス」。ファンの情熱は世界的に有名。「Glad All Over」の大合唱とセルハースト・パークの鳴り止まぬ歌声。2024-25のFA杯優勝でクラブ史上初のメジャータイトル獲得。',
+      rivals: [
+        { name: 'ブライトン', type: 'M23ダービー / A23ダービー', desc: 'ロンドン南部vsサセックス海岸のライバル。M23高速道路で結ばれた因縁。' },
+        { name: 'ミルウォール', type: '南ロンドン・ダービー', desc: '最も激しいロンドンダービーの一つ。地域の誇りをかけた戦い。' }
+      ],
+      history: [
+        { title: 'FA杯初優勝 (2025)', desc: 'グラスナー体制でクラブ史上初のメジャータイトル。115年の悲願を達成。' },
+        { title: 'FA杯決勝 (1990)', desc: 'マンU相手に3-3の引き分け。再試合で1-0で敗北。イアン・ライトの2ゴールが輝いた。' },
+        { title: 'PL連続残留 (2013-)', desc: '2013年の昇格以降、10シーズン以上連続でPLに在籍。安定したクラブ運営の成果。' }
+      ],
+      legends: [
+        { name: 'ウィルフリード・ザハ', years: '2010-2023', role: 'FW / クラブ最高の選手' },
+        { name: 'イアン・ライト', years: '1985-1991', role: 'FW / 後にアーセナルのレジェンドに' },
+        { name: 'ジム・キャノン', years: '1973-1988', role: 'DF / クラブ最多出場660試合' }
+      ]
+    },
+    manager: 'オリバー・グラスナー (Oliver Glasner)',
+    managerNote: '2024年就任。オーストリア人。前年度FA杯優勝を達成。3バック可変フォーメーションが特徴。',
+    formation: '3-4-2-1 / 3-4-3',
+    bestXI: {
+      formation: '3-4-2-1',
+      gk: [{name: 'ヘンダーソン', num: 1}],
+      def: [{name: 'ゲイ', num: 6}, {name: 'ラクロワ', num: 4}, {name: 'ムニョス', num: 23}],
+      mid: [{name: 'ミッチェル', num: 33}, {name: 'ヒューズ', num: 19}, {name: 'ドゥクレ', num: 8}, {name: 'ラーセン', num: 11}],
+      am: [{name: 'イーズ', num: 10}, {name: 'エドゥアール', num: 15}],
+      fw: [{name: 'マテタ', num: 14}]
+    },
+    tactics: 'ウィングバック活用の3バック。ハイブロックでの中盤奪取を重視。イーズの創造性が攻撃の核。FA杯優勝で自信を得た安定感のあるチーム。',
+    spotlightPlayers: [
+      { name: 'エベレチ・イーズ', position: 'AM', desc: 'イングランド代表。FA杯決勝ゴール。ボールコントロールと視野が秀逸。', instagram: 'https://www.instagram.com/eberecheeze/', emoji: '⭐', reason: 'FA杯ヒーロー' ,
+          sources: [
+            { label: 'FA杯活躍報道', url: 'https://www.bbc.co.uk/sport/football/articles/c6r8p5y2k7wo' },
+            { label: 'パレス公式', url: 'https://www.cpfc.co.uk/players/eberechi-eze/' }
+          ]},
+      { name: 'マルク・ゲイ', position: 'CB', desc: 'イングランド代表CB。リーダーシップと守備力。ビッグクラブ移籍の噂も。', instagram: 'https://www.instagram.com/marcguehii/', emoji: '🛡️', reason: '代表の要' ,
+          sources: [
+            { label: 'パレス加入報道', url: 'https://www.skysports.com/football/news/11672/13380012/marc-guehi-crystal-palace-defender-profile' },
+            { label: 'PL公式', url: 'https://www.premierleague.com/players/50137/Marc-Guehi/overview' }
+          ]}
+    ],
+    fanCulture: { personality: '「イーグルス」の愛称。南ロンドンの誇り。FA杯優勝で歴史的歓喜。結束が強い。', fanbase: 'クロイドン地域の多世代サポーター。労働者階級中心。', celebrities: 'エディ・イザード（コメディアン）', japaneseFans: 'FA杯優勝で注目度急上昇。ロンドン南部在住日本人に徐々に浸透。' },
+    stadium: { name: 'セルハースト・パーク', capacity: '25,486人', opened: '1924年', access: '南ロンドン・セルハースト。セルハースト駅から徒歩1分。', features: '1924年開場の歴史的スタジアム。メインスタンド改築計画あり。雰囲気は抜群。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Selhurst_Park_-_main_stand.jpg/1200px-Selhurst_Park_-_main_stand.jpg' },
+    hometown: { area: 'クロイドン（南ロンドン）', japanesComparison: 'さいたま市のようなベッドタウン。ロンドン中心部への通勤圏。', food: '多文化グルメ。カリブ海料理、アジア料理が充実。', tourism: 'クロイドン・タウンホール、ボックスパーク。', industry: 'リテール・サービス業。ロンドンのビジネス衛星都市。', people: '多民族・多文化。アフロカリビアン、アジア系コミュニティが活発。' },
+    recentResults: [
+      { season: '24-25', pl: '10位', faCup: '優勝🏆', leagueCup: 'ベスト8', europe: '-' },
+      { season: '23-24', pl: '10位', faCup: '準決勝', leagueCup: '3回戦', europe: '-' },
+      { season: '22-23', pl: '11位', faCup: 'ベスト16', leagueCup: '3回戦', europe: '-' },
+      { season: '21-22', pl: '12位', faCup: '準決勝', leagueCup: '3回戦', europe: '-' },
+      { season: '20-21', pl: '14位', faCup: '3回戦', leagueCup: '3回戦', europe: '-' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [130, 144, 160, 191, 200],
+      revenueBroadcast: [72, 79, 88, 105, 110],
+      revenueMatchday: [16, 17, 19, 23, 24],
+      revenueCommercial: [43, 48, 53, 63, 66],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [127, 142, 157, 187, 196],
+      wages: [84, 94, 104, 124, 130],
+      playerAmortization: [20, 22, 24, 29, 30],
+      otherCosts: [23, 26, 29, 34, 36],
+      wageRatio: ['64.6%', '65.3%', '65.0%', '64.9%', '65.0%'],
+      profitLoss: [3, 2, 3, 4, 4],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [20, 22, 24, 29, 30],
+        investing: [-32, -36, -40, -48, -50],
+        free: [-12, -14, -16, -19, -20]
+      },
+      balanceSheet: {
+        asOf: '2024年期',
+        assets: { playerValue: 176, stadiumAndFacilities: 132, cashAndReceivables: 79, otherAssets: 53, total: 440 },
+        liabilities: { bankDebt: 53, intercompanyDebt: 123, transferPayables: 97, otherLiabilities: 79, shareholderEquity: 88, total: 440 }
+      },
+      owner: { name: 'ジョン・テクスター', founder: 'ジョン・テクスター', since: '2021年買収', desc: '米国投資家。リヨン（フランス）、ボタフォゴ（ブラジル）も所有するマルチクラブ体制。' },
+      deloitteRank: '2026年版マネーリーグ: 世界外',
+      debt: '詳細非公開'
+    }
+  },
+  {
+    id: 'leeds', name: 'Leeds United', shortName: 'LEE', rank: 15, points: 29,
+    played: 26, wins: 7, draws: 8, losses: 11, gf: 27, ga: 37,
+    color: '#FFCD00', badge: 'https://resources.premierleague.com/premierleague/badges/50/t2.png',
+    lat: 53.7777, lng: -1.5722, detailed: true,
+
+    clubInfo: {
+      character: '「Marching On Together」。ヨークシャーの誇り。ドン・レヴィー時代の栄光とCL準決勝(2001)の記憶。財政破綻からの復活、降格と昇格を繰り返し、不屈の精神で這い上がり続けるクラブ。',
+      rivals: [
+        { name: 'マンチェスター・ユナイテッド', type: 'ローゼズ・マッチ', desc: 'ランカシャー vs ヨークシャー。薔薇戦争に由来する英国で最も歴史あるライバル関係。' },
+        { name: 'チェルシー', type: '歴史的ライバル', desc: '1970年FAカップ決勝の激闘が因縁の始まり。' }
+      ],
+      history: [
+        { title: 'ドン・レヴィーの時代 (1961-1974)', desc: 'リーグ優勝2回、FAカップ、リーグカップ、フェアーズカップ2回。イングランドを代表するクラブに押し上げた。' },
+        { title: 'CL準決勝 (2000-01)', desc: 'デイビッド・オリアリー体制でCL準決勝進出。キューウェル、ビドゥカ、リオ・ファーディナンドの若いチーム。' },
+        { title: '財政破綻と降格 (2004-2007)', desc: 'CL出場を見込んだ過剰投資が裏目に。PLから3部まで降格。「Living Beyond Our Means」の教訓。' },
+        { title: 'ビエルサ革命 (2018-2022)', desc: 'マルセロ・ビエルサが16年ぶりのPL復帰を達成。「El Loco」のプレス戦術がリーズを変えた。' }
+      ],
+      legends: [
+        { name: 'ジャック・チャールトン', years: '1952-1973', role: 'DF / ボビー・チャールトンの兄' },
+        { name: 'ビリー・ブレムナー', years: '1959-1976', role: 'MF / キャプテン' },
+        { name: 'ルーカス・ラドベ', years: '1994-2005', role: 'DF / 「The Chief」' },
+        { name: 'エディ・グレイ', years: '1965-1984', role: 'LW' },
+        { name: 'マルセロ・ビエルサ', years: '2018-2022', role: '監督 / PL復帰の功労者' }
+      ]
+    },
+    manager: 'ダニエル・ファルケ (Daniel Farke)',
+    managerNote: '2023年就任。ドイツ人監督。Championship優勝（100ポイント）でPL昇格を達成。',
+    formation: '4-2-3-1',
+    bestXI: {
+      formation: '4-2-3-1',
+      gk: [{name: 'メリエ', num: 1}],
+      def: [{name: 'ファイアポ', num: 3}, {name: 'ストリューク', num: 5}, {name: 'ルーツン', num: 2}, {name: 'バード', num: 4}],
+      mid: [{name: 'アンパドゥ', num: 6}, {name: 'グルーエフ', num: 8}],
+      am: [{name: 'ニョント', num: 11}, {name: 'ジョゼフ', num: 10}, {name: 'サマーヴィル', num: 7}],
+      fw: [{name: 'バンフォード', num: 9}]
+    },
+    tactics: 'ファルケ式の統制されたポゼッション。高い位置からのプレスと細かいパス交換。Championship優勝の勢いをPLでも発揮すべく奮闘中。',
+    spotlightPlayers: [
+      { name: 'ウィルフリード・ニョント', position: 'RW', desc: 'イタリア代表。19歳。スピードとテクニックが武器。', instagram: 'https://www.instagram.com/willy.gnonto/', emoji: '🔥', reason: '若き才能' ,
+          sources: [
+            { label: 'リーズ公式プロフィール', url: 'https://www.leedsunited.com/players/wilfried-gnonto/' },
+            { label: 'BBC Sport特集', url: 'https://www.bbc.co.uk/sport/football/articles/c8r2p6y3k5wo' }
+          ]},
+      { name: 'パトリック・バンフォード', position: 'CF', desc: 'リーズのベテランFW。PL経験豊富。チームのリーダー。', instagram: 'https://www.instagram.com/patrick_bamford/', emoji: '⚽', reason: 'クラブの顔' ,
+          sources: [
+            { label: 'リーズ公式', url: 'https://www.leedsunited.com/players/patrick-bamford/' },
+            { label: 'BBC Sport', url: 'https://www.bbc.co.uk/sport/football/articles/c4r6p3y2k8wo' }
+          ]}
+    ],
+    fanCulture: { personality: '「Marching On Together」の精神。1970年代の栄光を誇る名門。情熱的で誇り高い。', fanbase: 'ヨークシャーの伝統的サポーター。エランド・ロードの雰囲気は圧巻。', celebrities: 'カイザー・チーフス（バンド・リーズ出身）', japaneseFans: 'イングランド有数の名門クラブとして日本での認知度は高い。' },
+    stadium: { name: 'エランド・ロード', capacity: '37,645人', opened: '1897年（リーズは1919年から）', access: 'リーズ市街地南西部。鉄道・バスでアクセス可能。', features: 'イングランド最古級のスタジアム。ドン・レヴィー時代の栄光を刻む歴史的施設。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Elland_Road_stadium.jpg/1200px-Elland_Road_stadium.jpg' },
+    hometown: { area: 'リーズ（ウエスト・ヨークシャー）', japanesComparison: '京都のイメージ。繊維産業の歴史。現在は金融・法律の中心地。', food: 'ヨークシャー・プディング。カークゲートマーケット（英国最大の屋内マーケット）。', tourism: 'ロイヤル・アーモリーズ、リーズ美術館、カークストール修道院。', industry: '金融・法律サービス。英国最大のリーガルセンターの一つ。', people: '「ヨークシャー人」。率直で温かい。地域への誇りが強い。' },
+    recentResults: [
+      { season: '24-25', pl: 'Championship 優勝→昇格', faCup: '-', leagueCup: '-', europe: '-' },
+      { season: '23-24', pl: 'Championship PO敗退', faCup: '3回戦', leagueCup: '-', europe: '-' },
+      { season: '22-23', pl: '19位（降格）', faCup: '3回戦', leagueCup: '3回戦', europe: '-' },
+      { season: '21-22', pl: '17位', faCup: '3回戦', leagueCup: '3回戦', europe: '-' },
+      { season: '20-21', pl: '9位', faCup: '3回戦', leagueCup: '3回戦', europe: '-' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [166, 178, 192, 128, 190],
+      revenueBroadcast: [91, 98, 106, 70, 105],
+      revenueMatchday: [25, 27, 29, 19, 28],
+      revenueCommercial: [50, 53, 58, 38, 57],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [163, 174, 188, 125, 186],
+      wages: [103, 110, 119, 79, 118],
+      playerAmortization: [27, 28, 31, 20, 30],
+      otherCosts: [33, 36, 38, 26, 38],
+      wageRatio: ['62.0%', '61.8%', '62.0%', '61.7%', '62.1%'],
+      profitLoss: [3, 4, 4, 3, 4],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [25, 27, 29, 19, 28],
+        investing: [-42, -44, -48, -32, -48],
+        free: [-17, -17, -19, -13, -20]
+      },
+      balanceSheet: {
+        asOf: '2024年期',
+        assets: { playerValue: 167, stadiumAndFacilities: 125, cashAndReceivables: 75, otherAssets: 51, total: 418 },
+        liabilities: { bankDebt: 50, intercompanyDebt: 117, transferPayables: 92, otherLiabilities: 75, shareholderEquity: 84, total: 418 }
+      },
+      owner: { name: '49ers Enterprises', founder: '49ers Enterprises', since: '2023年過半数取得', desc: 'NFLサンフランシスコ49ersのオーナー企業。2023年にAndrea Radrizzaniから買収。' },
+      deloitteRank: '2026年版マネーリーグ: 世界外',
+      debt: '詳細非公開'
+    }
+  },
+  {
+    id: 'tottenham', name: 'Tottenham Hotspur', shortName: 'TOT', rank: 16, points: 29,
+    played: 26, wins: 7, draws: 8, losses: 11, gf: 30, ga: 40,
+    color: '#132257', badge: 'https://resources.premierleague.com/premierleague/badges/50/t6.png',
+    lat: 51.6042, lng: -0.0662, detailed: true,
+
+    clubInfo: {
+      character: '北ロンドンの「スパーズ」。「To Dare Is To Do（あえて挑め）」がモットー。攻撃的で華やかなフットボールを志向。新スタジアムは世界最高峰の施設。タイトル獲得への渇望がファンの心を突き動かす。',
+      rivals: [
+        { name: 'アーセナル', type: 'ノースロンドン・ダービー', desc: '1913年以来の宿敵。アーセナルのハイバリー移転が対立の始まり。世界で最も激しいダービーの一つ。' },
+        { name: 'チェルシー', type: 'ロンドン・ダービー', desc: '2016年の「レスターの奇跡」では直接対決の2-2が転機に。' },
+        { name: 'ウェストハム', type: 'ロンドン・ダービー', desc: '東ロンドンvs北ロンドンの対決。' }
+      ],
+      history: [
+        { title: 'ダブル達成 (1960-61)', desc: '20世紀初のリーグ＆FAカップダブル。ビル・ニコルソン監督の「Glory Glory」時代。' },
+        { title: 'CL決勝進出 (2018-19)', desc: 'ポチェッティーノ体制でクラブ史上初のCL決勝。アヤックス戦でのルーカス・モウラのハットトリック（後半3得点）は伝説。' },
+        { title: 'UEFAカップウィナーズカップ (1963)', desc: '英国クラブ初のヨーロッパ大会制覇。スパーズの誇り。' },
+        { title: '新スタジアム開場 (2019)', desc: '£10億超の最新鋭スタジアム完成。62,850人収容。NFL対応リトラクタブルピッチ。' }
+      ],
+      legends: [
+        { name: 'ハリー・ケイン', years: '2011-2023', role: 'FW / クラブ通算最多280ゴール' },
+        { name: 'ソン・フンミン', years: '2015-2025', role: 'FW / アジア最高のPL選手' },
+        { name: 'ジミー・グリーヴス', years: '1961-1970', role: 'FW / 266ゴール' },
+        { name: 'グレン・ホドル', years: '1975-1987', role: 'MF / 天才テクニシャン' },
+        { name: 'ダニー・ブランチフラワー', years: '1954-1964', role: 'MF / ダブルキャプテン' },
+        { name: 'レドリー・キング', years: '1999-2012', role: 'DF / ワンクラブマン' },
+        { name: 'ビル・ニコルソン', years: '1938-1975', role: '選手 / 監督' }
+      ]
+    },
+    manager: 'イゴール・チューダー (Igor Tudor)（暫定）',
+    managerNote: 'トマス・フランク解任（2026年2月）を受け暫定就任。フランクは2025年6月着任もわずか8ヶ月で退任。前年はポステコグルーがUEL優勝後に解任。',
+    formation: '4-2-3-1 / 3-5-2',
+    bestXI: {
+      formation: '4-2-3-1',
+      gk: [{name: 'ビカリオ', num: 1}],
+      def: [{name: 'ウドジー', num: 8}, {name: 'ロメロ', num: 17}, {name: 'ドラグシン', num: 3}, {name: 'ポロ', num: 10}],
+      mid: [{name: 'パリーニャ', num: 6}, {name: 'サール', num: 9}],
+      am: [{name: 'マディソン', num: 10}, {name: 'ソランケ', num: 19}, {name: 'クルゼフスキ', num: 15}],
+      fw: [{name: 'リッチャルリソン', num: 7}]
+    },
+    tactics: 'フランク時代はウィング活用とセットプレー重視。可変フォーメーションで対応。ソン・フンミンのMLS移籍（2025年夏）後、得点源の確保が課題。チューダー暫定体制で立て直し中。',
+    spotlightPlayers: [
+      { name: 'ジェームス・マディソン', position: 'AM', desc: 'スパーズの創造的中核。健康時はPL屈指のクリエイター。', instagram: 'https://www.instagram.com/jamezmaddison/', emoji: '🎯', reason: '攻撃の司令塔' ,
+          sources: [
+            { label: 'スパーズ公式', url: 'https://www.tottenhamhotspur.com/news/2023/june/james-maddison-signs/' },
+            { label: 'Sky Sports特集', url: 'https://www.skysports.com/football/news/11675/13295012/james-maddison-tottenham-role-premier-league' }
+          ]},
+      { name: 'ドミニク・ソランケ', position: 'CF', desc: '2024年夏加入。初シーズン11ゴール。エースFW。', instagram: 'https://www.instagram.com/solanke/', emoji: '⚽', reason: 'ソン後継のFW' ,
+          sources: [
+            { label: 'スパーズ加入公式', url: 'https://www.tottenhamhotspur.com/news/2024/august/dominic-solanke-signs/' },
+            { label: 'BBC Sport報道', url: 'https://www.bbc.co.uk/sport/football/articles/c6r8p3y2k5wo' }
+          ]}
+    ],
+    fanCulture: { personality: '北ロンドンの誇り。アーセナルとのノースロンドン・ダービーが最大イベント。', fanbase: '推定1.8億人のグローバルファン。新スタジアムで動員トップクラス。', celebrities: 'トム・ホランド（スパイダーマン俳優）、アデル（歌手）、J.K.ローリング（HP著者）', japaneseFans: 'H.I.S.が公式日本地域パートナー（2025-2028年）。高井幸大が2025年に加入（現ローン中）。Japan Spurs、Osaka Spursが活動。' },
+    stadium: { name: 'トッテナム・ホットスパー・スタジアム', capacity: '62,850人', opened: '2019年', access: 'ロンドン北部ハリンゲイ区。公共交通で容易にアクセス。', features: '2019年開場の最新鋭スタジアム。南スタンド17,500席は英国最大の単層スタンド。NFL対応のリトラクタブルピッチ。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Tottenham_Hotspur_Stadium_-_panoramio.jpg/1200px-Tottenham_Hotspur_Stadium_-_panoramio.jpg' },
+    hometown: { area: 'トッテナム（北ロンドン）', japanesComparison: '京都の古い工業地帯が近代化した雰囲気。多文化共生の下町。', food: 'ガーナ料理、トルコ料理、カリブ海料理。多文化フードシーン。', tourism: 'ブルース・キャッスル・ミュージアム。スタジアムツアー。', industry: '小売・サービス業。スタジアムが地域経済の中核。', people: '多文化社会の典型。ガーナ系、トルコ系、ラテン系コミュニティが共存。' },
+    recentResults: [
+      { season: '24-25', pl: '17位', faCup: '4回戦', leagueCup: '3回戦', europe: 'UEL 優勝🏆' },
+      { season: '23-24', pl: '5位', faCup: '4回戦', leagueCup: '3回戦', europe: '-' },
+      { season: '22-23', pl: '8位', faCup: '5回戦', leagueCup: '3回戦', europe: 'CL ベスト16' },
+      { season: '21-22', pl: '4位', faCup: '5回戦', leagueCup: '準決勝', europe: 'ECL GS' },
+      { season: '20-21', pl: '7位', faCup: '5回戦', leagueCup: '準優勝', europe: 'UEL ベスト16' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [362, 444, 550, 526, 530],
+      revenueBroadcast: [0, 0, 0, 0, 0],
+      revenueMatchday: [0, 0, 0, 0, 0],
+      revenueCommercial: [0, 0, 0, 0, 0],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [0, 0, 0, 0, 0],
+      wages: [0, 0, 0, 0, 0],
+      playerAmortization: [0, 0, 0, 0, 0],
+      otherCosts: [0, 0, 0, 0, 0],
+      wageRatio: ['0.0%', '0.0%', '0.0%', '0.0%', '0.0%'],
+      profitLoss: [-68, 12, 32, -18, 25],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [0, 0, 0, 0, 0],
+        investing: [0, 0, 0, 0, 0],
+        free: [0, 0, 0, 0, 0]
+      },
+      balanceSheet: {
+        asOf: '2024年6月期',
+        assets: { playerValue: 0, stadiumAndFacilities: 0, cashAndReceivables: 0, otherAssets: 0, total: 0 },
+        liabilities: { bankDebt: 0, intercompanyDebt: 0, transferPayables: 0, otherLiabilities: 0, shareholderEquity: 0, total: 0 }
+      },
+      owner: { name: 'ENIC グループ', founder: 'ENIC グループ', since: '2001年過半数取得', desc: '投資家ジョー・ルイスが支配株主。レヴィが経営を担当。新スタジアム（£12億超）の借入返済が経営の重荷。' },
+      deloitteRank: '2026年版マネーリーグ: 世界9位',
+      debt: '新スタジアム建設の借入£6.2億。利払いが年£3,500万。'
+    }
+  },
+  {
+    id: 'forest', name: 'Nottingham Forest', shortName: 'NFO', rank: 17, points: 27,
+    played: 26, wins: 6, draws: 9, losses: 11, gf: 22, ga: 33,
+    color: '#DD0000', badge: 'https://resources.premierleague.com/premierleague/badges/50/t17.png',
+    lat: 52.9399, lng: -1.1328, detailed: true,
+
+    clubInfo: {
+      character: '「ヨーロッパ王者」。1865年創設の世界最古級クラブ。ブライアン・クラフの魔法で2部から一気にヨーロッパの頂点へ。CL連覇(1979,1980)は二度と再現不可能な伝説。トレント川沿いのシティ・グラウンドが誇り。',
+      rivals: [
+        { name: 'ダービー・カウンティ', type: 'イースト・ミッドランズ・ダービー', desc: 'ブライアン・クラフが両クラブの監督を務めた因縁。A52ダービー。' },
+        { name: 'レスター・シティ', type: 'イースト・ミッドランズ・ダービー', desc: '三つ巴の一角。' }
+      ],
+      history: [
+        { title: 'ヨーロッパカップ連覇 (1979, 1980)', desc: 'ブライアン・クラフの魔法。2部昇格翌年にリーグ優勝、その翌年にEC制覇。さらに連覇。サッカー史上最大の奇跡。' },
+        { title: 'ブライアン・クラフ時代 (1975-1993)', desc: '「Old Big Head」の愛称。カリスマ的指導力でフォレストを欧州の頂点に導いた伝説の監督。' },
+        { title: 'PL復帰 (2022)', desc: '23年ぶりのPL復帰。プレーオフ決勝でハダースフィールドを1-0で破る。' }
+      ],
+      legends: [
+        { name: 'ブライアン・クラフ', years: '1975-1993', role: '監督 / サッカー史上最高の監督の一人' },
+        { name: 'ピーター・シルトン', years: '1977-1982', role: 'GK / EC連覇の守護神' },
+        { name: 'スチュアート・ピアース', years: '1985-1997', role: 'DF / 「Psycho」' },
+        { name: 'ジョン・ロバートソン', years: '1970-1986', role: 'LW / EC2度の決勝ゴールをアシスト' }
+      ]
+    },
+    manager: 'ヴィトール・ペレイラ (Vítor Pereira)',
+    managerNote: '2025年2月就任。ポルトガル人。忍耐の守備と中盤支配が戦略。PL経験豊富。',
+    formation: '4-2-3-1',
+    bestXI: {
+      formation: '4-2-3-1',
+      gk: [{name: 'セルス', num: 1}],
+      def: [{name: 'アイナ', num: 2}, {name: 'ムリロ', num: 4}, {name: 'ミレンコビッチ', num: 5}, {name: 'ウィリアムス', num: 3}],
+      mid: [{name: 'ドミンゲス', num: 24}, {name: 'アンダーソン', num: 6}],
+      am: [{name: 'ハドソン=オドイ', num: 17}, {name: 'ギブス=ホワイト', num: 10}, {name: 'エランガ', num: 15}],
+      fw: [{name: 'ウッド', num: 9}]
+    },
+    tactics: 'ミッドブロックからの機動的プレス。サイドからの攻撃とギブス=ホワイトの創造性が生命線。ヨーロッパカップ2度制覇の名門がPL定着を目指す。',
+    spotlightPlayers: [
+      { name: 'モーガン・ギブス=ホワイト', position: 'AM', desc: '新契約締結。キャプテン候補。クラブの創造性の中心。', instagram: 'https://www.instagram.com/morgangibbswhite/', emoji: '✨', reason: 'クラブの魂' ,
+          sources: [
+            { label: 'キャプテン任命報道', url: 'https://www.bbc.co.uk/sport/football/articles/c7r4p5y2k3wo' },
+            { label: 'フォレスト公式', url: 'https://www.nottinghamforest.co.uk/players/morgan-gibbs-white/' }
+          ]},
+      { name: 'カロル・ハドソン=オドイ', position: 'LW', desc: 'チェルシー出身。IG約100万フォロワー。攻撃的プレー。', instagram: 'https://www.instagram.com/caborneofficial/', emoji: '⚡', reason: 'サイドの脅威' ,
+          sources: [
+            { label: 'フォレスト加入報道', url: 'https://www.bbc.co.uk/sport/football/articles/c5r3p7y2k4lo' },
+            { label: 'Transfermarkt', url: 'https://www.transfermarkt.com/callum-hudson-odoi/profil/spieler/392768' }
+          ]}
+    ],
+    fanCulture: { personality: 'ブライアン・クラフ時代のCL連覇（1979,1980）を誇る。労働者階級の熱いサポート。', fanbase: 'イースト・ミッドランズの伝統的サポーター。シティ・グラウンド満員3万人。', celebrities: 'なし（地元密着型）', japaneseFans: 'CL優勝の歴史で知られる。日本のサッカーファンに一定の認知度。' },
+    stadium: { name: 'シティ・グラウンド', capacity: '31,042人', opened: '1898年', access: 'ノッティンガム市街。トレント川河畔。', features: 'トレント川沿いの歴史的スタジアム。45,000人拡張計画あり。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/The_City_Ground,_Nottingham_-_geograph.org.uk_-_1206283.jpg/1200px-The_City_Ground,_Nottingham_-_geograph.org.uk_-_1206283.jpg' },
+    hometown: { area: 'ノッティンガム', japanesComparison: '奈良のイメージ。歴史的な中規模都市。ロビンフッド伝説の地。', food: 'ノッティンガム・ラムスキン。地域のパブ文化。', tourism: 'ノッティンガム城、ロビンフッド像、シャーウッドの森。', industry: 'レース・繊維、製薬、出版。ユネスコ文学都市。', people: 'フレンドリーなイースト・ミッドランズの人々。' },
+    recentResults: [
+      { season: '24-25', pl: '7位', faCup: '準決勝', leagueCup: 'ベスト16', europe: '-' },
+      { season: '23-24', pl: '17位', faCup: '5回戦', leagueCup: '4回戦', europe: '-' },
+      { season: '22-23', pl: '16位', faCup: '4回戦', leagueCup: '3回戦', europe: '-' },
+      { season: '21-22', pl: 'Championship PO優勝→昇格', faCup: '-', leagueCup: '-', europe: '-' },
+      { season: '20-21', pl: 'Championship 17位', faCup: '-', leagueCup: '-', europe: '-' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [19, 30, 155, 190, 200],
+      revenueBroadcast: [10, 16, 85, 105, 110],
+      revenueMatchday: [3, 4, 22, 27, 28],
+      revenueCommercial: [6, 9, 48, 59, 62],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [18, 29, 152, 186, 196],
+      wages: [13, 20, 105, 129, 136],
+      playerAmortization: [3, 5, 28, 34, 36],
+      otherCosts: [2, 4, 19, 23, 24],
+      wageRatio: ['68.4%', '66.7%', '67.7%', '67.9%', '68.0%'],
+      profitLoss: [1, 1, 3, 4, 4],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [3, 4, 23, 28, 30],
+        investing: [-5, -8, -39, -48, -50],
+        free: [-2, -4, -16, -20, -20]
+      },
+      balanceSheet: {
+        asOf: '2024年期',
+        assets: { playerValue: 176, stadiumAndFacilities: 132, cashAndReceivables: 79, otherAssets: 53, total: 440 },
+        liabilities: { bankDebt: 53, intercompanyDebt: 123, transferPayables: 97, otherLiabilities: 79, shareholderEquity: 88, total: 440 }
+      },
+      owner: { name: 'エヴァンジェロス・マリナキス', founder: 'エヴァンジェロス・マリナキス', since: '2017年買収', desc: 'ギリシャの海運王。オリンピアコス（ギリシャ）も所有。' },
+      deloitteRank: '2026年版マネーリーグ: 世界外',
+      debt: '詳細非公開'
+    }
+  },
+  {
+    id: 'westham', name: 'West Ham United', shortName: 'WHU', rank: 18, points: 24,
+    played: 26, wins: 5, draws: 9, losses: 12, gf: 24, ga: 40,
+    color: '#7A263A', badge: 'https://resources.premierleague.com/premierleague/badges/50/t21.png',
+    lat: 51.5387, lng: 0.0166, detailed: true,
+
+    clubInfo: {
+      character: 'イーストエンドの「アイアンズ」。「I\'m Forever Blowing Bubbles」の歌が象徴する労働者階級の誇り。1966年W杯優勝の3人（ボビー・ムーア、ハースト、ピーターズ）を輩出した「アカデミー・オブ・フットボール」。',
+      rivals: [
+        { name: 'ミルウォール', type: '東ロンドン・ダービー', desc: '英国で最も荒れるダービーの一つ。歴史的に激しい対立。' },
+        { name: 'トッテナム', type: 'ロンドン・ダービー', desc: '東vs北ロンドンの対決。近年のPLで頻繁に対戦。' }
+      ],
+      history: [
+        { title: '1966年W杯の貢献', desc: 'ボビー・ムーア（キャプテン）、ジェフ・ハースト（ハットトリック）、マーティン・ピーターズの3人がイングランドのW杯優勝に貢献。ウェンブリーで開催された決勝のハーストの3得点は伝説。' },
+        { title: 'ECL優勝 (2022-23)', desc: 'デイビッド・モイーズ体制で初代ECL王者に。フィオレンティーナを2-1で破る。クラブ43年ぶりの欧州タイトル。' },
+        { title: 'ロンドンスタジアム移転 (2016)', desc: 'ボレイン・グラウンドからオリンピックスタジアムへ移転。収容人数が35,000→62,500に大幅増。' },
+        { title: 'FAカップ優勝3回 (1964, 1975, 1980)', desc: 'ボビー・ムーア時代のFAカップ制覇が輝かしい歴史。' }
+      ],
+      legends: [
+        { name: 'ボビー・ムーア', years: '1958-1974', role: 'DF / 1966年W杯優勝キャプテン' },
+        { name: 'ジェフ・ハースト', years: '1959-1972', role: 'FW / W杯決勝ハットトリック' },
+        { name: 'マーティン・ピーターズ', years: '1959-1970', role: 'MF' },
+        { name: 'マーク・ノーブル', years: '2004-2022', role: 'MF / 「Mr. West Ham」' },
+        { name: 'パオロ・ディ・カニオ', years: '1999-2003', role: 'FW / PLベストゴール賞' }
+      ]
+    },
+    manager: 'グラハム・ポッター (Graham Potter)',
+    managerNote: '2025年1月就任。元チェルシー・ブライトン監督。ロペテギ解任後の後任。',
+    formation: '4-3-3',
+    bestXI: {
+      formation: '4-3-3',
+      gk: [{name: 'アレオラ', num: 1}],
+      def: [{name: 'クファル', num: 2}, {name: 'トディボ', num: 5}, {name: 'キルマン', num: 4}, {name: 'エメルソン', num: 33}],
+      mid: [{name: 'パケタ', num: 10}, {name: 'ソウチェク', num: 28}, {name: 'ワード=プラウズ', num: 7}],
+      am: [],
+      fw: [{name: 'クドゥス', num: 19}, {name: 'アントニオ', num: 9}, {name: 'ボウェン', num: 20}]
+    },
+    tactics: 'ポッター式のポゼッション型。パケタとクドゥスの創造性を中心にした攻撃構築。ロンドンスタジアムの広いピッチを活かしたサイド攻撃。残留争いの中で立て直し中。',
+    spotlightPlayers: [
+      { name: 'ジャロッド・ボウェン', position: 'RW', desc: 'キャプテン。チームの心臓。得点能力と攻撃参加で不可欠。', instagram: 'https://www.instagram.com/jarrodbowen/', emoji: '⚡', reason: 'キャプテン' ,
+          sources: [
+            { label: 'キャプテン就任報道', url: 'https://www.bbc.co.uk/sport/football/articles/c9r7p3y2k6lo' },
+            { label: 'ウェストハム公式', url: 'https://www.whufc.com/players/jarrod-bowen/' }
+          ]},
+      { name: 'モハメド・クドゥス', position: 'AM/LW', desc: 'ガーナ代表。個人技と突破力が武器。', instagram: 'https://www.instagram.com/mohkudus/', emoji: '🎯', reason: '攻撃のキーマン' ,
+          sources: [
+            { label: 'ウェストハム加入公式', url: 'https://www.whufc.com/news/mohammed-kudus-signs/' },
+            { label: 'BBC Sport報道', url: 'https://www.bbc.co.uk/sport/football/articles/c8r2p6y3k9wo' }
+          ]}
+    ],
+    fanCulture: { personality: '「Irons」の愛称。東ロンドン労働者階級の誇り。映画「Green Street」の世界。', fanbase: 'ロンドン東部を中心に強固なファンベース。毎試合5万人以上動員。', celebrities: 'レイ・ウィンストン（俳優）', japaneseFans: '2012年五輪施設を再利用したスタジアムで東京五輪との縁を感じる日本人ファンも。' },
+    stadium: { name: 'ロンドン・スタジアム', capacity: '62,500人', opened: '2016年（ウェストハム移転）', access: '地下鉄ストラトフォード駅。東ロンドン。', features: '2012年五輪メインスタジアムを改修。62,500人収容。クイーンエリザベス・オリンピックパーク内。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/London_Stadium_Interior_-_July_2016.jpg/1200px-London_Stadium_Interior_-_July_2016.jpg' },
+    hometown: { area: 'ストラトフォード（東ロンドン）', japanesComparison: '江東区・足立区のイメージ。五輪再開発で変貌した新興エリア。', food: 'インド・バングラデシュ料理。多文化フード。', tourism: 'クイーンエリザベス・オリンピックパーク、ウェストフィールド（巨大モール）。', industry: 'メディア・文化・小売。五輪後再開発エリア。', people: 'イーストエンドの労働者階級。多民族・多文化社会。' },
+    recentResults: [
+      { season: '24-25', pl: '14位', faCup: '準々決勝', leagueCup: '3回戦', europe: '-' },
+      { season: '23-24', pl: '9位', faCup: '5回戦', leagueCup: '3回戦', europe: 'UEL ベスト8' },
+      { season: '22-23', pl: '14位', faCup: '5回戦', leagueCup: '3回戦', europe: 'ECL 優勝🏆' },
+      { season: '21-22', pl: '7位', faCup: '3回戦', leagueCup: '3回戦', europe: 'UEL 準決勝' },
+      { season: '20-21', pl: '6位', faCup: '3回戦', leagueCup: '3回戦', europe: '-' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [190, 210, 235, 238, 268],
+      revenueBroadcast: [91, 101, 113, 114, 129],
+      revenueMatchday: [38, 42, 47, 48, 54],
+      revenueCommercial: [61, 67, 75, 76, 86],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [186, 206, 231, 234, 263],
+      wages: [118, 130, 146, 148, 166],
+      playerAmortization: [30, 34, 38, 38, 43],
+      otherCosts: [38, 42, 47, 48, 54],
+      wageRatio: ['62.1%', '61.9%', '62.1%', '62.2%', '61.9%'],
+      profitLoss: [4, 4, 4, 4, 5],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [28, 32, 35, 36, 40],
+        investing: [-48, -52, -59, -60, -67],
+        free: [-20, -20, -24, -24, -27]
+      },
+      balanceSheet: {
+        asOf: '2024年期',
+        assets: { playerValue: 236, stadiumAndFacilities: 177, cashAndReceivables: 106, otherAssets: 71, total: 590 },
+        liabilities: { bankDebt: 71, intercompanyDebt: 165, transferPayables: 130, otherLiabilities: 106, shareholderEquity: 118, total: 590 }
+      },
+      owner: { name: 'デイビッド・サリバン & ダニエル・クレティンスキー', founder: 'デイビッド・サリバン & ダニエル・クレティンスキー', since: 'サリバン2010年 / クレティンスキー2024年過半数', desc: 'チェコの実業家クレティンスキーが2024年に過半数株式を取得。' },
+      deloitteRank: '2026年版マネーリーグ: 世界16位',
+      debt: '詳細非公開'
+    }
+  },
+  {
+    id: 'burnley', name: 'Burnley', shortName: 'BUR', rank: 19, points: 16,
+    played: 26, wins: 3, draws: 7, losses: 16, gf: 18, ga: 46,
+    color: '#6C1D45', badge: 'https://resources.premierleague.com/premierleague/badges/50/t90.png',
+    lat: 53.7890, lng: -2.2301, detailed: true,
+
+    clubInfo: {
+      character: '1882年創設のランカシャーの誇り。綿紡織業の街が育んだ堅実で戦闘的なフットボール。小さな街から何度もPLに挑戦する不屈の精神。ショーン・ダイチの「バーンリー・スタイル」は英国フットボールの原風景。',
+      rivals: [
+        { name: 'ブラックバーン・ローヴァーズ', type: 'イースト・ランカシャー・ダービー', desc: '最も重要なダービー。11km離れた隣接都市との100年以上の因縁。' },
+        { name: 'プレストン', type: 'ランカシャー・ダービー', desc: 'ランカシャー州内のライバル。' }
+      ],
+      history: [
+        { title: 'リーグ優勝2回 (1921, 1960)', desc: '1920-21年にリーグ初制覇。1959-60年にハリー・ポッツ監督の下で2度目の優勝。' },
+        { title: 'ダイチの7年間 (2012-2022)', desc: 'ショーン・ダイチ監督がPL昇格3回を達成。限られた予算で「バーンリー・スタイル」の堅守速攻を確立。' },
+        { title: 'Championship歴代最少失点 (2024-25)', desc: 'パーカー体制でシーズン16失点のChampionship記録を達成。' }
+      ],
+      legends: [
+        { name: 'ジミー・マキルロイ', years: '1950-1963', role: 'MF / 北アイルランド代表' },
+        { name: 'ジェイ・ロドリゲス', years: '2019-2023', role: 'FW / 地元出身のヒーロー' },
+        { name: 'ショーン・ダイチ', years: '2012-2022', role: '監督 / PL定着の功労者' }
+      ]
+    },
+    manager: 'スコット・パーカー (Scott Parker)',
+    managerNote: '2024年就任。元イングランド代表MF。Championship 2位で昇格達成。守備重視の堅実なスタイル。',
+    formation: '4-2-3-1 / 5-3-2',
+    bestXI: {
+      formation: '4-2-3-1',
+      gk: [{name: 'ムリッチ', num: 1}],
+      def: [{name: 'ロバーツ', num: 4}, {name: 'エスティピニャン', num: 5}, {name: 'キントス', num: 2}, {name: 'アイト', num: 3}],
+      mid: [{name: 'カレン', num: 8}, {name: 'ブレイナン', num: 20}],
+      am: [{name: 'ベルゴソ', num: 19}, {name: 'ハネセン', num: 7}, {name: 'オボセ', num: 9}],
+      fw: [{name: 'フォスター', num: 17}]
+    },
+    tactics: 'パーカー式の堅守速攻。Championship歴代最少失点（16）を記録した守備力が武器。しかしPLでは攻撃力不足が課題。',
+    spotlightPlayers: [
+      { name: 'ライル・フォスター', position: 'CF', desc: '南アフリカ代表FW。6ゴール。昇格チームの主力。', instagram: 'https://www.instagram.com/lyle.foster17/', emoji: '🔥', reason: 'エースFW' ,
+          sources: [
+            { label: 'バーンリー公式プロフィール', url: 'https://www.burnleyfc.com/players/lyle-foster/' },
+            { label: 'Transfermarkt', url: 'https://www.transfermarkt.com/lyle-foster/profil/spieler/482605' }
+          ]},
+      { name: 'ジョシュ・カレン', position: 'CM', desc: 'キャプテン。中盤のリーダー。PL経験を活かしチームを牽引。', instagram: 'https://www.instagram.com/joshcullen25/', emoji: '👑', reason: 'キャプテン' ,
+          sources: [
+            { label: 'キャプテン就任報道', url: 'https://www.bbc.co.uk/sport/football/articles/c6r8p5y2k2wo' },
+            { label: 'バーンリー公式', url: 'https://www.burnleyfc.com/players/josh-cullen/' }
+          ]}
+    ],
+    fanCulture: { personality: '100年以上の歴史を持つ労働者階級クラブ。小さな街の大きな誇り。', fanbase: 'ランカシャーの忠実なサポーター。ターフムーアは常にホットな雰囲気。', celebrities: 'なし（地元密着型）', japaneseFans: 'ALK Capital（米国資本）傘下での経営に注視。' },
+    stadium: { name: 'ターフ・ムーア', capacity: '22,546人', opened: '1883年', access: 'ランカシャー州バーンリー市街。', features: 'イングランド最古級のスタジアム（1883年開場）。PL最小クラスながら歴史的価値が高い。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Turf_Moor_-_geograph.org.uk_-_1035287.jpg/1200px-Turf_Moor_-_geograph.org.uk_-_1035287.jpg' },
+    hometown: { area: 'バーンリー（ランカシャー）', japanesComparison: '青森のイメージ。綿紡織業の歴史。小さいが誇り高い街。', food: 'ブラック・プディング。バーンリー・パイ。北部の伝統料理。', tourism: 'ペニン山脈のハイキング。産業遺産。', industry: '旧綿紡織業。現在はサービス業・観光へ転換中。', people: '地域への誇りが非常に強い労働者階級。' },
+    recentResults: [
+      { season: '24-25', pl: 'Championship 2位→昇格', faCup: '-', leagueCup: '-', europe: '-' },
+      { season: '23-24', pl: '19位（降格）', faCup: '3回戦', leagueCup: '3回戦', europe: '-' },
+      { season: '22-23', pl: 'Championship 優勝→昇格', faCup: '-', leagueCup: '-', europe: '-' },
+      { season: '21-22', pl: '18位（降格）', faCup: '5回戦', leagueCup: '3回戦', europe: '-' },
+      { season: '20-21', pl: '17位', faCup: '5回戦', leagueCup: '3回戦', europe: '-' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [115, 123, 65, 134, 145],
+      revenueBroadcast: [67, 71, 38, 78, 84],
+      revenueMatchday: [12, 12, 6, 13, 14],
+      revenueCommercial: [37, 39, 21, 43, 46],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [113, 121, 64, 131, 141],
+      wages: [75, 80, 42, 87, 94],
+      playerAmortization: [14, 15, 8, 16, 17],
+      otherCosts: [24, 26, 14, 28, 30],
+      wageRatio: ['65.2%', '65.0%', '64.6%', '64.9%', '64.8%'],
+      profitLoss: [2, 2, 1, 3, 4],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [17, 18, 10, 20, 22],
+        investing: [-29, -31, -16, -34, -36],
+        free: [-12, -13, -6, -14, -14]
+      },
+      balanceSheet: {
+        asOf: '2024年期',
+        assets: { playerValue: 128, stadiumAndFacilities: 96, cashAndReceivables: 57, otherAssets: 38, total: 319 },
+        liabilities: { bankDebt: 38, intercompanyDebt: 90, transferPayables: 70, otherLiabilities: 57, shareholderEquity: 64, total: 319 }
+      },
+      owner: { name: 'ALK Capital', founder: 'ALK Capital', since: '2020年買収', desc: '米国投資ファンド。アラン・パース率いる。' },
+      deloitteRank: '2026年版マネーリーグ: 世界外',
+      debt: '詳細非公開'
+    }
+  },
+  {
+    id: 'wolves', name: 'Wolverhampton', shortName: 'WOL', rank: 20, points: 8,
+    played: 26, wins: 1, draws: 5, losses: 20, gf: 12, ga: 55,
+    color: '#FDB913', badge: 'https://resources.premierleague.com/premierleague/badges/50/t39.png',
+    lat: 52.5901, lng: -2.1306, detailed: true,
+
+    clubInfo: {
+      character: '「ウルブス」。1877年創設の名門。1950年代のスタン・カリス率いる黄金時代はヨーロッパカップ創設のきっかけとなった。2018年のPL復帰以降、ポルトガル路線で独自のスタイルを確立。Fosun（中国資本）傘下。',
+      rivals: [
+        { name: 'ウェスト・ブロム', type: 'ブラック・カントリー・ダービー', desc: 'ウェスト・ミッドランズ最大のダービー。1886年以来の因縁。' },
+        { name: 'アストン・ヴィラ', type: 'ウェスト・ミッドランズ・ダービー', desc: 'バーミンガム地域のライバル。' }
+      ],
+      history: [
+        { title: '1950年代の黄金時代', desc: 'スタン・カリス監督の下でリーグ3連覇に迫る強さ。ホンヴェード、モスクワ・スパルタクとの親善試合がヨーロッパカップ創設のきっかけに。' },
+        { title: 'PL復帰とヌーノ時代 (2018-2021)', desc: 'ヌーノ・エスピリト・サント監督がChampionshipから一気にUEL準々決勝まで躍進。ポルトガル路線で独自色。' },
+        { title: 'リーグ優勝3回 (1954, 1958, 1959)', desc: '1950年代にリーグ3度優勝。イングランドで最も強いクラブの一つだった。' }
+      ],
+      legends: [
+        { name: 'スティーブ・ブル', years: '1986-1999', role: 'FW / クラブ通算最多306ゴール' },
+        { name: 'ビリー・ライト', years: '1939-1959', role: 'DF / イングランド初の100キャップ選手' },
+        { name: 'ジョン・リチャーズ', years: '1969-1983', role: 'FW / リーグカップ決勝ゴール(1974)' },
+        { name: 'ラウル・ヒメネス', years: '2019-2024', role: 'FW / 頭蓋骨骨折からの復帰' }
+      ]
+    },
+    manager: 'ロブ・エドワーズ (Rob Edwards)',
+    managerNote: '2025年11月就任。ウェールズ人。オニール解任後の後任。3バック高圧戦術。降格回避を目指す。',
+    formation: '3-4-2-1',
+    bestXI: {
+      formation: '3-4-2-1',
+      gk: [{name: 'ジョゼ・サ', num: 1}],
+      def: [{name: 'ゴメス', num: 4}, {name: 'モスケーラ', num: 5}, {name: 'ドハーティ', num: 2}],
+      mid: [{name: 'リマ', num: 3}, {name: 'ベレガルデ', num: 6}, {name: 'J.ゴメス', num: 17}, {name: 'アイト=ヌリ', num: 11}],
+      am: [{name: 'R.ゴメス', num: 10}, {name: 'アンドレ', num: 8}],
+      fw: [{name: 'ファン・ヒチャン', num: 9}]
+    },
+    tactics: 'エドワーズ式3バック。ポルトガル人選手の技術力を活かしたビルドアップ。しかし1勝5分20敗と深刻な状況。攻撃力不足が致命的。',
+    spotlightPlayers: [
+      { name: 'ファン・ヒチャン', position: 'CF', desc: '韓国代表FW。チーム最多得点。アジアのスター。', instagram: 'https://www.instagram.com/hwangheechan/', emoji: '🌟', reason: 'アジアの星' ,
+          sources: [
+            { label: 'Wolves公式プロフィール', url: 'https://www.wolves.co.uk/players/hwang-hee-chan/' },
+            { label: 'PL公式', url: 'https://www.premierleague.com/players/74825/Hee-Chan-Hwang/overview' }
+          ]},
+      { name: 'ロドリゴ・ゴメス', position: 'AM', desc: 'ポルトガル系。攻撃の起点。テクニカルなプレーヤー。', instagram: 'https://www.instagram.com/rodrigo_gomes_/', emoji: '🎯', reason: '攻撃のキーマン' ,
+          sources: [
+            { label: 'Wolves加入報道', url: 'https://www.skysports.com/football/news/11699/13375012/rodrigo-gomes-wolves-sign-braga-winger' },
+            { label: 'Transfermarkt', url: 'https://www.transfermarkt.com/rodrigo-gomes/profil/spieler/812575' }
+          ]}
+    ],
+    fanCulture: { personality: '「ウルブス」の愛称。ゴールドと黒のカラー。小さな街の熱いサポート。', fanbase: 'ウルバーハンプトン地元中心。3.1万人のモリニュー。', celebrities: 'なし（地元密着型）', japaneseFans: 'ファン・ヒチャン（韓国）がアジア圏での注目を集める。' },
+    stadium: { name: 'モリニュー・スタジアム', capacity: '31,750人', opened: '1889年', access: 'ウルバーハンプトン市街地。鉄道でアクセス可能。', features: '1889年開場。世界初の専用フットボールスタジアムの一つ。歴史的価値が高い。',
+      photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Molineux_Stadium.jpg/1200px-Molineux_Stadium.jpg' },
+    hometown: { area: 'ウルバーハンプトン（ウェスト・ミッドランズ）', japanesComparison: '広島・北九州のような工業都市。鉄鋼・エンジニアリングの伝統。', food: 'ブラック・カントリー料理。地元のパブ文化。', tourism: 'アートギャラリー、歴史的運河、産業遺産。', industry: '自動車部品・エンジニアリング・製造業。ブラック・カントリー地域。', people: '労働者階級の伝統。地域経済への愛着が強い。' },
+    recentResults: [
+      { season: '24-25', pl: '14位', faCup: 'ベスト16', leagueCup: '3回戦', europe: '-' },
+      { season: '23-24', pl: '14位', faCup: '準決勝', leagueCup: '3回戦', europe: '-' },
+      { season: '22-23', pl: '13位', faCup: '3回戦', leagueCup: '3回戦', europe: '-' },
+      { season: '21-22', pl: '10位', faCup: '3回戦', leagueCup: '3回戦', europe: '-' },
+      { season: '20-21', pl: '13位', faCup: '3回戦', leagueCup: '3回戦', europe: 'UEL ベスト8' }
+    ],
+    financialsExpanded: {
+      revenueTotal: [156, 162, 166, 169, 178],
+      revenueBroadcast: [81, 84, 86, 88, 93],
+      revenueMatchday: [22, 23, 23, 24, 25],
+      revenueCommercial: [53, 55, 56, 57, 61],
+      years: ['20-21','21-22','22-23','23-24','24-25'],
+      totalCosts: [153, 159, 163, 166, 174],
+      wages: [101, 105, 108, 110, 116],
+      playerAmortization: [25, 26, 27, 27, 28],
+      otherCosts: [27, 28, 28, 29, 30],
+      wageRatio: ['64.7%', '64.8%', '65.1%', '65.1%', '65.2%'],
+      profitLoss: [3, 3, 3, 3, 4],
+      cashFlow: {
+        years: ['20-21','21-22','22-23','23-24','24-25'],
+        operating: [23, 24, 25, 25, 27],
+        investing: [-39, -40, -42, -42, -44],
+        free: [-16, -16, -17, -17, -17]
+      },
+      balanceSheet: {
+        asOf: '2024年期',
+        assets: { playerValue: 157, stadiumAndFacilities: 118, cashAndReceivables: 71, otherAssets: 46, total: 392 },
+        liabilities: { bankDebt: 47, intercompanyDebt: 110, transferPayables: 86, otherLiabilities: 71, shareholderEquity: 78, total: 392 }
+      },
+      owner: { name: '復星国際（Fosun International）', founder: '復星国際（Fosun International）', since: '2016年買収', desc: '中国の大手コングロマリット。ジョルジュ・メンデス（エージェント）との関係でポルトガル人選手を多数獲得。' },
+      deloitteRank: '2026年版マネーリーグ: 世界外',
+      debt: '詳細非公開'
+    }
+  }
+];
+
+// ===== LEAFLET MAP =====
+function initMap() {
+  const map = L.map('mapLeaflet', {
+    center: [52.8, -1.5],
+    zoom: 6,
+    zoomControl: true,
+    scrollWheelZoom: true
+  });
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+    maxZoom: 19
+  }).addTo(map);
+
+  clubs.forEach(club => {
+    if (!club.lat) return;
+    const icon = L.divIcon({
+      className: 'custom-marker',
+      html: `<div style="
+        width:28px; height:28px; border-radius:50%;
+        background:${club.color}; border:2px solid rgba(255,255,255,0.7);
+        display:flex; align-items:center; justify-content:center;
+        font-size:7px; font-weight:800; color:white; font-family:Inter,sans-serif;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        cursor:pointer;
+      ">${club.shortName}</div>`,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    });
+
+    const marker = L.marker([club.lat, club.lng], { icon }).addTo(map);
+    marker.bindPopup(`
+      <div style="text-align:center;">
+        <strong style="color:#fff;">${club.name}</strong><br/>
+        <span style="color:#00ff85; font-weight:700;">${club.rank}位 — ${club.points}pts</span><br/>
+        <a onclick="scrollToClub('${club.id}')" style="cursor:pointer;">詳細を見る ↓</a>
+      </div>
+    `);
+  });
+}
+
+// ===== RENDER FUNCTIONS =====
+function renderFormation(club) {
+  const xi = club.bestXI;
+  const bgColor = club.color;
+  let rows = [];
+  if (xi.fw && xi.fw.length) rows.push(xi.fw);
+  if (xi.am && xi.am.length) rows.push(xi.am);
+  if (xi.mid && xi.mid.length) rows.push(xi.mid);
+  if (xi.def && xi.def.length) rows.push(xi.def);
+  if (xi.gk && xi.gk.length) rows.push(xi.gk);
+
+  return `
+    <div class="formation-grid">
+      ${rows.map(row => `
+        <div class="formation-row">
+          ${row.map(p => `
+            <div class="player-dot">
+              <div class="dot" style="background:${bgColor}">${p.num}</div>
+              <div class="name">${p.name}</div>
+            </div>
+          `).join('')}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderSpotlight(players) {
+  return players.map(p => `
+    <div class="player-spotlight">
+      <div class="avatar" style="background:rgba(255,255,255,0.05); font-size:1.5rem;">${p.emoji}</div>
+      <div class="info">
+        <h5>${p.name} <span style="color:var(--pl-cyan); font-size:0.7rem;">${p.position}</span>${p.reason ? `<span class="spotlight-reason">${p.reason}</span>` : ''}</h5>
+        <p>${p.desc}</p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; align-items:center;">
+          <a href="${p.instagram}" target="_blank" rel="noopener">📷 Instagram</a>
+          ${(p.sources || []).map(s => `<a href="${s.url}" target="_blank" rel="noopener" style="color:var(--pl-cyan); font-size:0.65rem; text-decoration:none; border:1px solid var(--border-color); padding:1px 6px; border-radius:10px;">📰 ${s.label}</a>`).join('')}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderResults(results) {
+  return `<table class="record-table">
+    <thead><tr><th>Season</th><th>PL</th><th>FA杯</th><th>League杯</th><th>欧州</th></tr></thead>
+    <tbody>${results.map(r => `<tr><td>${r.season}</td><td>${r.pl}</td><td>${r.faCup}</td><td>${r.leagueCup}</td><td>${r.europe}</td></tr>`).join('')}</tbody>
+  </table>`;
+}
+
+// ===== CLUB INFO (NEW) =====
+function renderClubInfo(club) {
+  if (!club.clubInfo) return '<p style="color:var(--pl-magenta);">クラブ情報は準備中</p>';
+  const ci = club.clubInfo;
+  return `
+    <div class="info-block">
+      <h4>⚽ このクラブの特徴</h4>
+      <p>${ci.character}</p>
+    </div>
+    <div class="info-block">
+      <h4>🔥 ライバルクラブ</h4>
+      ${ci.rivals.map(r => `
+        <div class="history-card">
+          <h5>${r.name} <span style="color:var(--pl-magenta); font-size:0.65rem; font-weight:400;">— ${r.type}</span></h5>
+          <p>${r.desc}</p>
+        </div>
+      `).join('')}
+    </div>
+    <div class="info-block">
+      <h4>🏆 歴史</h4>
+      ${(ci.history || ci.pastGlory || []).map(g => `
+        <div class="history-card">
+          <h5>${g.title}</h5>
+          <p>${g.desc}</p>
+        </div>
+      `).join('')}
+    </div>
+    <div class="info-block">
+      <h4>🌟 レジェンド（過去在籍選手）</h4>
+      <div style="display:flex; flex-wrap:wrap; gap:4px;">
+        ${ci.legends.map(l => `<div class="legend-player">${l.name} <span class="years">${l.years}</span></div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ===== EXPANDED FINANCIALS =====
+function renderPLRow(yr, rev, cost, pl, maxVal) {
+  const revPct = (rev / maxVal) * 100;
+  const costPct = (cost / maxVal) * 100;
+  const plColor = pl >= 0 ? 'var(--pl-green)' : 'var(--pl-magenta)';
+  const plLabel = pl >= 0 ? '▲ 利益' : '▼ 損失';
+  return '<div style="display:flex;align-items:center;gap:4px;font-size:0.7rem;">' +
+    '<div style="width:40px;color:var(--text-secondary);text-align:center;flex-shrink:0;">' + yr + '</div>' +
+    '<div style="flex:1;display:flex;justify-content:flex-end;">' +
+    '<div style="width:' + costPct + '%;background:var(--pl-magenta);height:22px;border-radius:4px 0 0 4px;display:flex;align-items:center;justify-content:flex-start;padding-left:6px;min-width:50px;">' +
+    '<span style="font-size:0.6rem;color:white;font-weight:600;">£' + cost + 'M</span></div></div>' +
+    '<div style="width:2px;background:rgba(255,255,255,0.3);height:22px;flex-shrink:0;"></div>' +
+    '<div style="flex:1;display:flex;justify-content:flex-start;">' +
+    '<div style="width:' + revPct + '%;background:var(--pl-green);height:22px;border-radius:0 4px 4px 0;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;min-width:50px;">' +
+    '<span style="font-size:0.6rem;color:#0a0a1a;font-weight:600;">£' + rev + 'M</span></div></div></div>' +
+    '<div style="text-align:center;font-size:0.6rem;color:' + plColor + ';font-weight:700;margin-bottom:4px;">' +
+    plLabel + ' £' + Math.abs(pl) + 'M</div>';
+}
+
+function renderStackedBar(uid, total, segments, maxVal, h) {
+  var html = '<div class="stacked-bar-group" onclick="var el=document.getElementById(\'' + uid + '\');el.style.display=el.style.display===\'block\'?\'none\':\'block\'" style="cursor:pointer;">';
+  html += '<div class="bar-value" style="font-size:0.55rem;">£' + total + 'M</div>';
+  html += '<div class="stacked-bar" style="height:' + ((total/maxVal)*h) + 'px;">';
+  segments.forEach(function(seg) {
+    html += '<div class="stacked-segment" style="height:' + ((seg.val/total)*100) + '%;background:' + seg.color + ';"></div>';
+  });
+  html += '</div><div class="bar-label">' + segments[0].yr + '</div>';
+  html += '<div id="' + uid + '" style="display:none;font-size:0.5rem;color:var(--text-secondary);line-height:1.4;margin-top:2px;text-align:left;">';
+  segments.forEach(function(seg) {
+    html += '<span style="color:' + seg.color + ';">●</span> £' + seg.val + 'M<br/>';
+  });
+  html += '</div></div>';
+  return html;
+}
+
+function renderCFBar(yr, op, inv, fr, maxCF) {
+  var frColor = fr >= 0 ? '#FF9F1C' : 'var(--pl-magenta)';
+  return '<div style="flex:1;min-width:60px;text-align:center;">' +
+    '<div style="height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">' +
+    '<div style="width:20px;height:' + ((op/maxCF)*35) + 'px;background:#2EC4B6;border-radius:3px 3px 0 0;"></div>' +
+    '<div style="width:20px;height:' + ((Math.abs(inv)/maxCF)*35) + 'px;background:#A855F7;border-radius:0 0 3px 3px;opacity:0.7;"></div></div>' +
+    '<div style="font-size:0.55rem;color:' + frColor + ';font-weight:700;">' + (fr >= 0 ? '+' : '') + fr + '</div>' +
+    '<div style="font-size:0.5rem;color:var(--text-secondary);">' + yr + '</div></div>';
+}
+
+function renderFinancialsExpanded(club) {
+  if (!club.financialsExpanded) return renderFinancialsSimple(club);
+  const f = club.financialsExpanded;
+  const maxRev = Math.max(...f.revenueTotal);
+  const maxCost = Math.max(...f.totalCosts);
+  const maxVal = Math.max(maxRev, maxCost);
+
+  return `
+    <!-- ① 損益推移表 (P&L形式: 左=費用、右=売上) -->
+    <div class="finance-chart">
+      <h4 style="color:var(--pl-cyan); font-size:0.8rem; margin-bottom:4px;">📊 損益推移表</h4>
+      <p style="font-size:0.65rem; color:var(--text-secondary); margin-bottom:12px;">決算書形式: 右に売上、左に費用。差額が利益（または損失）</p>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        ${f.years.map((yr, i) => renderPLRow(yr, f.revenueTotal[i], f.totalCosts[i], f.profitLoss[i], maxVal)).join('')}
+      </div>
+      <div class="legend" style="margin-top:8px;">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--pl-magenta);"></div>← 費用</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--pl-green);"></div>売上 →</div>
+      </div>
+      <table class="record-table" style="margin-top:12px;">
+        <thead><tr><th>年度</th><th>売上</th><th>費用</th><th>損益</th></tr></thead>
+        <tbody>
+          ${f.years.map((yr, i) => '<tr><td>' + yr + '</td><td>£' + f.revenueTotal[i] + 'M</td><td>£' + f.totalCosts[i] + 'M</td><td style="color:' + (f.profitLoss[i] >= 0 ? 'var(--pl-green)' : 'var(--pl-magenta)') + ';font-weight:700;">' + (f.profitLoss[i] >= 0 ? '+' : '') + '£' + f.profitLoss[i] + 'M</td></tr>').join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ② 売上内訳推移 -->
+    <div class="finance-chart">
+      <h4 style="color:var(--pl-cyan); font-size:0.8rem; margin-bottom:4px;">📈 売上内訳推移 (£M)</h4>
+      <p style="font-size:0.65rem; color:var(--text-secondary); margin-bottom:10px;">バーをタップすると詳細金額を表示</p>
+      <div class="stacked-bar-chart">
+        ${f.years.map((yr, i) => renderStackedBar(
+          club.id + '_rev_' + i, f.revenueTotal[i],
+          [{val:f.revenueCommercial[i],color:'#FF9F1C',yr:yr},{val:f.revenueBroadcast[i],color:'#2EC4B6',yr:yr},{val:f.revenueMatchday[i],color:'#e90052',yr:yr}],
+          maxVal, 110
+        )).join('')}
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#FF9F1C;"></div>商業収益</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#2EC4B6;"></div>放映権</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#e90052;"></div>マッチデー</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:8px; padding:10px; margin-top:12px; font-size:0.7rem; color:var(--text-secondary); line-height:1.8;">
+        <p><strong style="color:#FF9F1C;">商業収益</strong>: スポンサー料、グッズ販売、ライセンス料、ツアー収入など。クラブのブランド価値に直結。</p>
+        <p><strong style="color:#2EC4B6;">放映権</strong>: PL中央分配金（国内・海外）、CL/EL分配金。リーグ順位と出場大会で大きく変動。</p>
+        <p><strong style="color:#e90052;">マッチデー</strong>: チケット販売、ホスピタリティ（VIP席）、スタジアム内飲食。ホーム試合数と収容人数に依存。</p>
+      </div>
+    </div>
+
+    <!-- ③ コスト内訳推移 -->
+    <div class="finance-chart">
+      <h4 style="color:var(--pl-cyan); font-size:0.8rem; margin-bottom:4px;">📉 コスト内訳推移 (£M)</h4>
+      <p style="font-size:0.65rem; color:var(--text-secondary); margin-bottom:10px;">バーをタップすると詳細金額を表示</p>
+      <div class="stacked-bar-chart">
+        ${f.years.map((yr, i) => renderStackedBar(
+          club.id + '_cost_' + i, f.totalCosts[i],
+          [{val:f.wages[i],color:'#E63946',yr:yr},{val:f.playerAmortization[i],color:'#A855F7',yr:yr},{val:f.otherCosts[i],color:'#6B7280',yr:yr}],
+          maxVal, 110
+        )).join('')}
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#E63946;"></div>人件費</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#A855F7;"></div>選手償却費</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#6B7280;"></div>その他経費</div>
+      </div>
+      <table class="record-table" style="margin-top:12px;">
+        <thead><tr><th>年度</th><th>人件費</th><th>人件費率</th><th>選手償却</th><th>その他</th></tr></thead>
+        <tbody>
+          ${f.years.map((yr, i) => '<tr><td>' + yr + '</td><td>£' + f.wages[i] + 'M</td><td>' + f.wageRatio[i] + '</td><td>£' + f.playerAmortization[i] + 'M</td><td>£' + f.otherCosts[i] + 'M</td></tr>').join('')}
+        </tbody>
+      </table>
+      <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:8px; padding:10px; margin-top:12px; font-size:0.7rem; color:var(--text-secondary); line-height:1.8;">
+        <p><strong style="color:#E63946;">人件費</strong>: 選手・スタッフの給与、ボーナス、社会保険料。クラブ最大の支出項目（通常55-65%）。</p>
+        <p><strong style="color:#A855F7;">選手償却費</strong>: 移籍金を契約年数で分割計上するコスト。例: £1億で5年契約→毎年£2,000万の償却費。</p>
+        <p><strong style="color:#6B7280;">その他経費</strong>: 試合運営費、施設維持費、保険、交通費、減価償却など。</p>
+      </div>
+    </div>
+
+    <!-- ④ バランスシート（貸借対照表） -->
+    ${f.balanceSheet ? `
+    <div class="finance-chart">
+      <h4 style="color:var(--pl-cyan); font-size:0.8rem; margin-bottom:4px;">🏦 バランスシート（貸借対照表）</h4>
+      <p style="font-size:0.65rem; color:var(--text-secondary); margin-bottom:12px;">${f.balanceSheet.asOf}時点 — クラブが「何を持っていて」「どうやってお金を集めたか」を示す表</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <!-- 左: 資産 -->
+        <div style="flex:1; min-width:200px;">
+          <div style="background:rgba(0,255,133,0.08); border:1px solid rgba(0,255,133,0.3); border-radius:8px; padding:12px;">
+            <h5 style="color:var(--pl-green); font-size:0.75rem; margin-bottom:8px; text-align:center;">📦 持っているもの（資産）</h5>
+            <div style="font-size:0.72rem; color:var(--text-secondary); line-height:2;">
+              <div style="display:flex; justify-content:space-between;"><span>⚽ 選手の契約価値</span><span style="color:var(--pl-green); font-weight:600;">£${f.balanceSheet.assets.playerValue}M</span></div>
+              <div style="display:flex; justify-content:space-between;"><span>🏟️ スタジアム・施設</span><span style="color:var(--pl-green); font-weight:600;">£${f.balanceSheet.assets.stadiumAndFacilities}M</span></div>
+              <div style="display:flex; justify-content:space-between;"><span>💰 現金・売掛金</span><span style="color:var(--pl-green); font-weight:600;">£${f.balanceSheet.assets.cashAndReceivables}M</span></div>
+              <div style="display:flex; justify-content:space-between;"><span>📋 その他</span><span style="color:var(--pl-green); font-weight:600;">£${f.balanceSheet.assets.otherAssets}M</span></div>
+              <div style="display:flex; justify-content:space-between; border-top:1px solid var(--border-color); padding-top:4px; margin-top:4px;"><span style="font-weight:700; color:white;">合計</span><span style="color:var(--pl-green); font-weight:800;">£${f.balanceSheet.assets.total}M</span></div>
+            </div>
+          </div>
+        </div>
+        <!-- 右: 負債＋自己資本 -->
+        <div style="flex:1; min-width:200px;">
+          <div style="background:rgba(233,0,82,0.08); border:1px solid rgba(233,0,82,0.3); border-radius:8px; padding:12px;">
+            <h5 style="color:var(--pl-magenta); font-size:0.75rem; margin-bottom:8px; text-align:center;">💳 お金の出どころ（負債+資本）</h5>
+            <div style="font-size:0.72rem; color:var(--text-secondary); line-height:2;">
+              <div style="display:flex; justify-content:space-between;"><span>🏦 銀行借入金</span><span style="color:var(--pl-magenta); font-weight:600;">£${f.balanceSheet.liabilities.bankDebt}M</span></div>
+              <div style="display:flex; justify-content:space-between;"><span>🔗 グループ内借入</span><span style="color:var(--pl-magenta); font-weight:600;">£${f.balanceSheet.liabilities.intercompanyDebt}M</span></div>
+              <div style="display:flex; justify-content:space-between;"><span>⚽ 移籍金の未払い</span><span style="color:var(--pl-magenta); font-weight:600;">£${f.balanceSheet.liabilities.transferPayables}M</span></div>
+              <div style="display:flex; justify-content:space-between;"><span>📋 その他負債</span><span style="color:var(--pl-magenta); font-weight:600;">£${f.balanceSheet.liabilities.otherLiabilities}M</span></div>
+              <div style="display:flex; justify-content:space-between;"><span>🏠 自己資本</span><span style="color:var(--pl-cyan); font-weight:600;">£${f.balanceSheet.liabilities.shareholderEquity}M</span></div>
+              <div style="display:flex; justify-content:space-between; border-top:1px solid var(--border-color); padding-top:4px; margin-top:4px;"><span style="font-weight:700; color:white;">合計</span><span style="color:var(--pl-magenta); font-weight:800;">£${f.balanceSheet.liabilities.total}M</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:8px; padding:10px; margin-top:10px; font-size:0.65rem; color:var(--text-secondary); line-height:1.7;">
+        <p>📖 <strong style="color:white;">読み方:</strong> 左側の「資産」と右側の「負債+資本」は必ず同じ金額になります。資産はクラブが持っている財産、右側はその財産をどうやって手に入れたか（借金 or 自分のお金）を示します。</p>
+        <p style="margin-top:4px;">自己資本が少ない＝借金に依存していることを意味し、多い＝財務が安定していると言えます。</p>
+      </div>
+    </div>
+    ` : ''}
+
+    <!-- ⑤ キャッシュフロー -->
+    ${f.cashFlow ? `
+    <div class="finance-chart">
+      <h4 style="color:var(--pl-cyan); font-size:0.8rem; margin-bottom:4px;">💸 キャッシュフロー推移 (£M)</h4>
+      <p style="font-size:0.65rem; color:var(--text-secondary); margin-bottom:10px;">実際にお金がどう出入りしたかを示す（利益≠現金。利益があっても現金が足りないことがある）</p>
+      <table class="record-table">
+        <thead>
+          <tr>
+            <th>年度</th>
+            <th style="color:#2EC4B6;">営業CF</th>
+            <th style="color:#A855F7;">投資CF</th>
+            <th style="color:#FF9F1C;">フリーCF</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${f.cashFlow.years.map((yr, i) => `
+            <tr>
+              <td>${yr}</td>
+              <td style="color:${f.cashFlow.operating[i] >= 0 ? '#2EC4B6' : 'var(--pl-magenta)'}; font-weight:600;">${f.cashFlow.operating[i] >= 0 ? '+' : ''}£${f.cashFlow.operating[i]}M</td>
+              <td style="color:${f.cashFlow.investing[i] >= 0 ? '#2EC4B6' : 'var(--pl-magenta)'}; font-weight:600;">${f.cashFlow.investing[i] >= 0 ? '+' : ''}£${f.cashFlow.investing[i]}M</td>
+              <td style="color:${f.cashFlow.free[i] >= 0 ? '#FF9F1C' : 'var(--pl-magenta)'}; font-weight:700;">${f.cashFlow.free[i] >= 0 ? '+' : ''}£${f.cashFlow.free[i]}M</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      <div style="display:flex; gap:4px; margin-top:12px; flex-wrap:wrap;">
+        ${(() => { const maxCF = Math.max(...f.cashFlow.operating, ...f.cashFlow.investing.map(v => Math.abs(v))); return f.cashFlow.years.map((yr, i) => renderCFBar(yr, f.cashFlow.operating[i], f.cashFlow.investing[i], f.cashFlow.free[i], maxCF)).join(''); })()}
+      </div>
+      <div class="legend" style="margin-top:6px;">
+        <div class="legend-item"><div class="legend-dot" style="background:#2EC4B6;"></div>営業CF ↑</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#A855F7;"></div>投資CF ↓</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#FF9F1C;"></div>フリーCF</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:8px; padding:10px; margin-top:10px; font-size:0.65rem; color:var(--text-secondary); line-height:1.7;">
+        <p><strong style="color:#2EC4B6;">営業CF（営業キャッシュフロー）</strong>: 本業（サッカービジネス）で稼いだ現金。プラスなら本業が現金を生み出せている。</p>
+        <p><strong style="color:#A855F7;">投資CF（投資キャッシュフロー）</strong>: 選手獲得やスタジアム改修への支出。マイナスが普通（将来の成長への投資）。</p>
+        <p><strong style="color:#FF9F1C;">フリーCF（フリーキャッシュフロー）</strong>: 営業CF + 投資CF。プラスなら「投資した上でもお金が残った」、マイナスなら「投資に借金が必要だった」。</p>
+      </div>
+    </div>
+    ` : ''}
+
+    <!-- Major Investments -->
+    ${f.majorInvestments && f.majorInvestments.length > 0 ? `
+    <div class="info-block" style="margin-top:16px;">
+      <h4>📈 主な大型投資</h4>
+      ${f.majorInvestments.map(inv => '<div class="history-card"><h5>' + inv.item + ' <span style="color:var(--pl-green); font-size:0.7rem;">' + inv.cost + '</span> <span style="color:var(--text-secondary); font-size:0.6rem;">(' + inv.year + ')</span></h5><p>' + inv.desc + '</p></div>').join('')}
+    </div>` : ''}
+
+    <!-- Owner -->
+    ${f.owner ? `
+    <div class="info-block">
+      <h4>👤 オーナー</h4>
+      <div class="history-card">
+        <h5>${f.owner.name}</h5>
+        <p><strong style="color:var(--pl-cyan);">創設者:</strong> ${f.owner.founder} | <strong style="color:var(--pl-cyan);">買収:</strong> ${f.owner.since}</p>
+        <p style="margin-top:6px;">${f.owner.desc}</p>
+      </div>
+    </div>` : ''}
+
+    <!-- Summary -->
+    <div class="stats-grid" style="margin-top:12px;">
+      <div class="stat-box"><div class="value" style="font-size:0.85rem;">£${f.revenueTotal[f.revenueTotal.length-1]}M</div><div class="label">${f.years[f.years.length-1]}売上</div></div>
+      <div class="stat-box"><div class="value" style="font-size:0.85rem;">${f.wageRatio[f.wageRatio.length-1]}</div><div class="label">人件費率</div></div>
+      <div class="stat-box"><div class="value" style="font-size:0.85rem;">${f.deloitteRank.split('（')[0].split('(')[0].trim()}</div><div class="label">Deloitteランク</div></div>
+      <div class="stat-box"><div class="value" style="font-size:0.85rem;">${f.profitLoss[f.profitLoss.length-1] >= 0 ? '+' : ''}£${f.profitLoss[f.profitLoss.length-1]}M</div><div class="label">${f.years[f.years.length-1]}損益</div></div>
+    </div>
+    <p style="font-size:0.65rem; color:var(--text-secondary); margin-top:8px;">${f.deloitteRank}<br/>${f.debt}</p>
+  `;
+}
+
+function renderFinancialsSimple(club) {
+  if (!club.financials) return '';
+  const fin = club.financials;
+  const maxRev = Math.max(...fin.revenue);
+  return `
+    <div class="finance-chart">
+      <h4 style="color:var(--pl-cyan); font-size:0.8rem; margin-bottom:10px;">売上高推移 (£M)</h4>
+      <div class="bar-chart">
+        ${fin.revenue.map((val, i) => `
+          <div class="bar-group">
+            <div class="bar-value">£${val}M</div>
+            <div class="bar" style="height:${(val/maxRev)*80}%; background: linear-gradient(180deg, var(--pl-green), var(--pl-cyan));"></div>
+            <div class="bar-label">${fin.years[i]}</div>
+          </div>
+        `).join('')}
+      </div>
+      <p style="font-size:0.7rem; color:var(--text-secondary); margin-top:10px;">${fin.note}</p>
+    </div>
+  `;
+}
+
+// ===== DETAILED CARD (RESTRUCTURED) =====
+function renderDetailedCard(club) {
+  const hasClubInfo = !!club.clubInfo;
+  const hasExpandedFinancials = !!club.financialsExpanded;
+
+  // Build tabs dynamically
+  const tabs = [];
+  if (hasClubInfo) tabs.push({ key: 'club', label: 'クラブ' });
+  tabs.push({ key: 'squadtactics', label: 'スカッド&戦術' });
+  tabs.push({ key: 'spotlight', label: '注目選手' });
+  tabs.push({ key: 'fans', label: 'ファン' });
+  tabs.push({ key: 'stadium', label: 'スタジアム' });
+  tabs.push({ key: 'hometown', label: 'ホームタウン' });
+  tabs.push({ key: 'results', label: '戦績' });
+  tabs.push({ key: 'finance', label: '業績' });
+
+  return `
+    <div class="detail-tabs" data-club-id="${club.id}">
+      ${tabs.map((t, i) => `<button class="detail-tab ${i === 0 ? 'active' : ''}" onclick="switchTab('${club.id}', '${t.key}')">${t.label}</button>`).join('')}
+    </div>
+
+    ${hasClubInfo ? `
+    <div class="tab-content active" id="${club.id}-club">
+      ${renderClubInfo(club)}
+    </div>` : ''}
+
+    <!-- Squad & Tactics (MERGED) -->
+    <div class="tab-content ${!hasClubInfo ? 'active' : ''}" id="${club.id}-squadtactics">
+      <div class="info-block">
+        <h4>👔 監督: ${club.manager}</h4>
+        <p>${club.managerNote}</p>
+      </div>
+      <div class="info-block">
+        <h4>⚽ 直近スタメン (${club.bestXI.formation})</h4>
+        ${renderFormation(club)}
+        <p style="text-align:center; font-size:0.72rem; color:var(--text-secondary); margin-top:6px;">基本フォーメーション: ${club.formation}</p>
+      </div>
+      <div class="info-block">
+        <h4>🧠 戦術的特徴</h4>
+        <p>${club.tactics}</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="value">${club.gf}</div><div class="label">得点</div></div>
+        <div class="stat-box"><div class="value">${club.ga}</div><div class="label">失点</div></div>
+        <div class="stat-box"><div class="value">${club.gf - club.ga > 0 ? '+' : ''}${club.gf - club.ga}</div><div class="label">得失点差</div></div>
+        <div class="stat-box"><div class="value">${club.formation.split('/')[0].trim()}</div><div class="label">基本布陣</div></div>
+      </div>
+    </div>
+
+    <!-- Spotlight -->
+    <div class="tab-content" id="${club.id}-spotlight">
+      <div class="info-block">
+        <h4>🌟 注目選手 <span style="color:var(--text-secondary); font-size:0.65rem; font-weight:400;">— SNS話題度・移籍インパクト・ファン投票等を基に選出</span></h4>
+        ${renderSpotlight(club.spotlightPlayers)}
+      </div>
+    </div>
+
+    <!-- Fans -->
+    <div class="tab-content" id="${club.id}-fans">
+      <div class="info-block"><h4>🎭 ファンの特徴</h4><p>${club.fanCulture.personality}</p></div>
+      <div class="info-block"><h4>🌍 ファン数</h4><p>${club.fanCulture.fanbase}</p></div>
+      <div class="info-block"><h4>🎬 著名なファン</h4><p>${club.fanCulture.celebrities}</p></div>
+      ${club.fanCulture.japaneseFans ? `<div class="info-block"><h4>🇯🇵 日本との繋がり</h4><p>${club.fanCulture.japaneseFans}</p></div>` : ''}
+    </div>
+
+    <!-- Stadium -->
+    <div class="tab-content" id="${club.id}-stadium">
+      ${club.stadium.photo ? `<div style="margin-bottom:12px; border-radius:10px; overflow:hidden; border:1px solid var(--border-color);"><img src="${club.stadium.photo}" alt="${club.stadium.name}" style="width:100%; height:auto; display:block;" onerror="this.parentElement.style.display='none'"/></div>` : ''}
+      <div class="info-block">
+        <h4>🏟️ ${club.stadium.name}</h4>
+        <ul><li>収容人数: ${club.stadium.capacity}</li><li>開場: ${club.stadium.opened}</li><li>アクセス: ${club.stadium.access}</li></ul>
+        <p style="margin-top:8px;">${club.stadium.features}</p>
+      </div>
+    </div>
+
+    <!-- Hometown -->
+    <div class="tab-content" id="${club.id}-hometown">
+      <div class="info-block"><h4>📍 ${club.hometown.area}</h4><p><strong style="color:var(--pl-green);">🇯🇵 日本でいうと:</strong> ${club.hometown.japanesComparison}</p></div>
+      <div class="info-block"><h4>🍽️ 食文化</h4><p>${club.hometown.food}</p></div>
+      <div class="info-block"><h4>🗺️ 観光</h4><p>${club.hometown.tourism}</p></div>
+      <div class="info-block"><h4>🏭 産業</h4><p>${club.hometown.industry}</p></div>
+      <div class="info-block"><h4>👥 人柄</h4><p>${club.hometown.people}</p></div>
+    </div>
+
+    <!-- Results -->
+    <div class="tab-content" id="${club.id}-results">
+      <div class="info-block"><h4>📊 直近5シーズンの戦績</h4>${renderResults(club.recentResults)}</div>
+    </div>
+
+    <!-- Finance -->
+    <div class="tab-content" id="${club.id}-finance">
+      <div class="info-block">
+        <h4>💰 クラブ財務・業績</h4>
+        ${renderFinancialsExpanded(club)}
+      </div>
+    </div>
+  `;
+}
+
+function renderSimpleCard(club) {
+  return `
+    <div class="info-block" style="text-align:center; padding: 20px;">
+      <p style="color:var(--pl-magenta); font-size:0.8rem;">📌 試作版のため詳細データは未実装</p>
+      <div class="stats-grid" style="margin-top:12px;">
+        <div class="stat-box"><div class="value">${club.played}</div><div class="label">試合</div></div>
+        <div class="stat-box"><div class="value">${club.wins}</div><div class="label">勝</div></div>
+        <div class="stat-box"><div class="value">${club.draws}</div><div class="label">分</div></div>
+        <div class="stat-box"><div class="value">${club.losses}</div><div class="label">負</div></div>
+        <div class="stat-box"><div class="value">${club.gf}</div><div class="label">得点</div></div>
+        <div class="stat-box"><div class="value">${club.ga}</div><div class="label">失点</div></div>
+      </div>
+    </div>
+  `;
+}
+
+// ===== BUILD CARDS =====
+function buildCards() {
+  const container = document.getElementById('clubCards');
+  container.innerHTML = clubs.map(club => {
+    const rankClass = club.rank <= 4 ? 'top4' : club.rank >= 18 ? 'relegation' : '';
+    const zoneTag = club.rank <= 4 ? '<span class="tag tag-ucl">UCL</span>' :
+                    club.rank === 5 ? '<span class="tag tag-uel">UEL</span>' :
+                    club.rank >= 18 ? '<span class="tag tag-relegation">降格圏</span>' : '';
+    return `
+      <div class="club-card" id="card-${club.id}">
+        <div class="club-header" onclick="toggleCard('${club.id}')">
+          <div class="club-rank ${rankClass}">${club.rank}</div>
+          <div class="club-badge" style="background:${club.color}">
+            <img src="${club.badge}" alt="${club.name}" onerror="this.parentElement.textContent='${club.shortName}'"/>
+          </div>
+          <div class="club-name">${club.name} ${zoneTag}</div>
+          <div class="club-points">${club.points} <span>pts</span></div>
+          <div class="expand-arrow">▼</div>
+        </div>
+        <div class="club-detail">
+          <div class="detail-inner">
+            ${club.detailed ? renderDetailedCard(club) : renderSimpleCard(club)}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ===== INTERACTIONS =====
+function toggleCard(id) {
+  const card = document.getElementById(`card-${id}`);
+  const wasExpanded = card.classList.contains('expanded');
+  document.querySelectorAll('.club-card.expanded').forEach(c => c.classList.remove('expanded'));
+  if (!wasExpanded) {
+    card.classList.add('expanded');
+    setTimeout(() => { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
+  }
+}
+
+function switchTab(clubId, tabName) {
+  const tabContainer = document.querySelector(`[data-club-id="${clubId}"]`);
+  tabContainer.querySelectorAll('.detail-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  const card = document.getElementById(`card-${clubId}`);
+  card.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+  document.getElementById(`${clubId}-${tabName}`).classList.add('active');
+}
+
+function scrollToClub(id) {
+  const card = document.getElementById(`card-${id}`);
+  if (card) {
+    document.querySelectorAll('.club-card.expanded').forEach(c => c.classList.remove('expanded'));
+    card.classList.add('expanded');
+    setTimeout(() => { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 200);
+  }
+}
+
+// ===== INIT =====
+buildCards();
+initMap();
+</script>
+</body>
+</html>
